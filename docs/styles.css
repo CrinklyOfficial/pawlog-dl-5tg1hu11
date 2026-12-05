@@ -1376,8 +1376,10 @@ input:focus, select:focus, textarea:focus { box-shadow: inset 0 0 0 1.5px var(--
 .tclock:hover { background: rgba(255,255,255,.2); color: var(--text); }
 .tclock:active { transform: scale(.9); }
 .tclock .ic { width: 17px; height: 17px; vertical-align: 0; }
-.entry[data-act="edit-log"] { cursor: pointer; border-radius: 10px; transition: background-color .15s; }
-.entry[data-act="edit-log"]:hover { background: rgba(255,255,255,.05); }
+.entry[data-hold] { border-radius: 10px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: background-color .15s, transform .2s; }
+.entry[data-hold]:active, .entry.held { background: rgba(255,255,255,.07); }
+.entry.held { transform: scale(.985); }
+.holdhint { margin: -4px 0 6px; }
 @media (max-width: 599px) {
   .tclock { width: 40px; height: 40px; top: 6px; right: 6px; }
   .tclock .ic { width: 19px; height: 19px; }
@@ -1393,3 +1395,40 @@ input:focus, select:focus, textarea:focus { box-shadow: inset 0 0 0 1.5px var(--
   nav.tabbar .pill.lift .lens, nav.tabbar .pill.drag .lens { background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.34), rgba(255,255,255,.12) 72%); }
 }
 @media (max-width: 599px) and (prefers-reduced-transparency: reduce) { nav.tabbar .pill::before { background: #3a3a40; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ============ 1.0.34: phone header gear, white header icons, bottom-docked More sheet, Instagram-sized glass tab bar (no search pill) ============ */
+.hico { color: #fff; }
+.agear { display: none; }
+@media (max-width: 599px) {
+  .agear { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 .5px 0 rgba(255,255,255,.25); }
+  .agear .ic { width: 20px; height: 20px; vertical-align: 0; }
+
+  /* tab bar: same proportions as Instagram's iOS 26 bar, five icons, white capsule on the selected one */
+  nav.tabbar .sp, nav.tabbar .mr, nav.tabbar .solo { display: none !important; }
+  nav.tabbar { left: 16px; right: 16px; height: 54px; }
+  nav.tabbar .pill { height: 54px; padding: 4px; }
+  nav.tabbar .lens { top: 4px; bottom: 4px; left: 4px; }
+  nav.tabbar .pill button { color: #fff; }
+  nav.tabbar .pill button .ic { width: 28px; height: 28px; stroke-width: 2; }
+  nav.tabbar .pill button.on .ic { stroke-width: 2.4; }
+  nav.tabbar .pill::before { background: rgba(22,23,27,.62); -webkit-backdrop-filter: blur(20px) saturate(1.7) brightness(1.1); backdrop-filter: blur(20px) saturate(1.7) brightness(1.1);
+    box-shadow: inset 0 0 0 1.25px rgba(255,255,255,.2), inset 0 1.5px 2px rgba(255,255,255,.32), inset 0 -1px 2px rgba(255,255,255,.14), inset 2px 0 6px -2px rgba(120,160,255,.25), inset -2px 0 6px -2px rgba(255,120,140,.2); }
+  nav.tabbar .lens { background: rgba(140,146,158,.42); box-shadow: inset 0 .5px 0 rgba(255,255,255,.28); }
+  nav.tabbar .pill.lift .lens, nav.tabbar .pill.drag .lens { background: rgba(160,166,178,.5); }
+  #toast { bottom: calc(max(10px, env(safe-area-inset-bottom) - 14px) + 54px + 12px); }
+
+  /* More: a sheet docked to the bottom edge, the tab bar tucks away behind it */
+  body:has(#modal .sheet.more:not(.addsheet):not(.closing)) nav.tabbar { opacity: 0; pointer-events: none; }
+  .sheet.more:not(.addsheet) { width: 100%; margin: 0; padding: 8px 16px calc(env(safe-area-inset-bottom) + 18px); border-radius: 32px 32px 0 0;
+    background: rgba(28,28,34,.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+    box-shadow: 0 -10px 40px rgba(0,0,0,.4), inset 0 .75px 0 rgba(255,255,255,.28); }
+  .sheet.more:not(.addsheet)::before { display: block; content: ""; width: 38px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: rgba(255,255,255,.3); }
+  .sheet.more:not(.addsheet) > .row.between { display: flex; padding: 4px 4px 12px; }
+  .sheet.more:not(.addsheet) > .row.between h2 { font-size: 22px; }
+  .sheet.more .mgrid { gap: 10px; }
+  .sheet.more .mgrid button { min-height: 92px; border-radius: 22px; background: rgba(255,255,255,.08); gap: 8px; font-size: 13.5px; font-weight: 600; }
+  .sheet.more .mico { width: 34px; height: 34px; } .sheet.more .mico .ic { width: 27px; height: 27px; color: #fff; }
+  .sheet.more .mgrid button.on { background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+  .sheet.more .mpets { margin-top: 14px; }
+  .sheet.more .mpets button.on { background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+}

@@ -390,11 +390,11 @@ async function checkUpdate() {
 
 /* ---------- shared row/chip builders ---------- */
 const lastOf = (id) => all('log').filter((l) => l.type === id).sort((a, b) => b.ts.localeCompare(a.ts))[0];
-const typeBtn = (t) => { const l = lastOf(t.id); return `<div class="type" role="button" tabindex="0" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta">${l ? ago(l.ts) : 'not yet'}</span><button type="button" class="tclock" data-act="log-at" data-id="${t.id}" aria-label="Log ${esc(t.name)} at a different time" title="Pick a time">${ic('clock')}</button></div>`; };
+const typeBtn = (t) => { const l = lastOf(t.id); return `<div class="type" role="button" tabindex="0" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta">${l ? ago(l.ts) : 'not yet'}</span></div>`; };
 function entryRow(l, del = false) {
   const t = typeInfo(l.type);
   const extra = [l.level, l.note].filter(Boolean).join(' · ');
-  return `<div class="entry" role="button" tabindex="0" data-act="edit-log" data-id="${l.id}" title="Change time"><span class="time">${fmtTs(l.ts)}</span><span class="tl">${glyph(t, true)}${esc(t.name)}</span><span class="grow muted">${esc(extra)}</span>${del ? `<button class="x" aria-label="Remove" data-act="del-log" data-id="${l.id}">${ic('x')}</button>` : ''}</div>`;
+  return `<div class="entry" data-hold="edit-log" data-id="${l.id}" title="Hold to change the time"><span class="time">${fmtTs(l.ts)}</span><span class="tl">${glyph(t, true)}${esc(t.name)}</span><span class="grow muted">${esc(extra)}</span>${del ? `<button class="x" aria-label="Remove" data-act="del-log" data-id="${l.id}">${ic('x')}</button>` : ''}</div>`;
 }
 const evChip = (e) => {
   const c = catOf(e.category).color;
@@ -681,6 +681,7 @@ function dashView() {
 
     ${hb('recent', `<div class="card">
       <div class="row between"><h2>Recent activity</h2><button class="link" data-nav="log">View log</button></div>
+      ${recent.length ? '<p class="muted small holdhint">Hold an entry to change its time</p>' : ''}
       ${recent.length ? recent.slice(0, 10).map((l) => entryRow(l, true)).join('') : blank('bone', 'Nothing logged yet', `Tap a button above to log ${p.name}\'s day.`)}
     </div>`, ord)}
 
@@ -1080,7 +1081,7 @@ function bindDockDrag(pill) {
    scroll up, reach the top, or tap the left circle and it unfolds again. */
 const tb = { mini: false, y: 0, acc: 0, page: '', lock: 0 };
 function tabMini(on) {
-  if (on === tb.mini) return;
+  if (on || on === tb.mini) return;   // the bar no longer folds into a search pill
   tb.mini = on; $('#tabbar').classList.toggle('mini', on);
   $('#tabbar .mr').tabIndex = on ? 0 : -1;
   if (!on) tb.acc = 0;
@@ -1115,7 +1116,7 @@ function render() {
   const pageIcon = PAGES.find((x) => x[0] === ui.page)[1], head = ui.page === 'dashboard' ? 'Today' : label;
   $('#title').innerHTML = `<span class="hico">${ic(pageIcon)}</span>${esc(head)}`;
   $('#petchip').hidden = true;
-  { const u = me(), nm = u.username || 'Account'; $('#acct').innerHTML = `${u.avatar ? `<img class="ava" src="${esc(u.avatar)}" alt="">` : `<span class="ava ph ini" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || '?')}</span>`}<span class="an">${esc(nm)}</span>`; }
+  { const u = me(), nm = u.username || 'Account'; $('#acct').innerHTML = `${u.avatar ? `<img class="ava" src="${esc(u.avatar)}" alt="">` : `<span class="ava ph ini" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || '?')}</span>`}<span class="an">${esc(nm)}</span><span class="agear" aria-hidden="true">${ic('settings')}</span>`; }
   $('#htitle').innerHTML = `<span class="hico">${ic(PAGES.find((x) => x[0] === 'dashboard')[1])}</span>Today`;
   const m = me();
   $('#who').innerHTML = `${m.avatar ? `<img class="ava" src="${esc(m.avatar)}" alt="">` : `<span class="ava ph">${dogArt('awake')}</span>`}<span class="lbl wname"><b>${esc(m.username || 'Account')}</b><small id="syncst"></small></span>`;
@@ -1150,7 +1151,6 @@ function openMore() {
   const rest = PAGES.filter(([id]) => !TABS.includes(id) && id !== 'settings');
   $('#modal').innerHTML = `<div class="sheet more" role="dialog" aria-modal="true" aria-label="More">
     <div class="row between"><h2>More</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
-    <button class="mprofile" data-nav="settings">${m.avatar ? `<img class="ava" src="${esc(m.avatar)}" alt="">` : `<span class="ava ph ini" aria-hidden="true">${esc((m.username || 'A').trim().charAt(0).toUpperCase())}</span>`}<span class="grow"><b>${esc(m.username || 'Account')}</b><small>Profile &amp; settings</small></span>${ic('chev-right')}</button>
     <div class="mgrid">${rest.map(([id, icon, label]) => `<button data-nav="${id}" class="${id === ui.page ? 'on' : ''}"><span class="mico">${ic(icon)}</span><span>${label}</span></button>`).join('')}</div>
     <div class="mpets"><span class="mlbl">Pets</span>${pr.map((x) => `<button data-act="more-pet" data-id="${x.id}" class="${x.id === ui.petId ? 'on' : ''}">${avatar(x, 'ava sm')}<span>${esc(x.name)}</span></button>`).join('')}<button data-act="new-pet">${ic('plus')}<span>Add</span></button></div>
   </div>`;
@@ -1921,3 +1921,24 @@ function spClose(keep) {
   f.style.transition = ''; f.style.width = p.width + 'px'; f.style.height = p.height + 'px'; f.style.transform = `translate(${p.left - r.left}px, ${p.top - r.top}px)`;
   el.classList.remove('full'); SP.t = setTimeout(done, 600);
 }
+
+
+/* ---------- hold an entry (recent activity / daily log) to change its time ---------- */
+(() => {
+  let h = null;
+  const stop = () => { if (h) { clearTimeout(h.t); h = null; } };
+  document.addEventListener('pointerdown', (e) => {
+    const row = e.target.closest && e.target.closest('[data-hold]');
+    if (!row || e.target.closest('button')) return;
+    stop();
+    h = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
+      const id = row.dataset.id; h = null;
+      if (navigator.vibrate) navigator.vibrate(12);
+      row.classList.add('held'); setTimeout(() => row.classList.remove('held'), 400);
+      if (row.dataset.hold === 'edit-log') openLogEdit(id);
+    }, 450) };
+  }, true);
+  document.addEventListener('pointermove', (e) => { if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) stop(); }, true);
+  ['pointerup', 'pointercancel', 'scroll'].forEach((t) => document.addEventListener(t, stop, true));
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); });
+})();
