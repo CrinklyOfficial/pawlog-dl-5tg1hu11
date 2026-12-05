@@ -1368,3 +1368,28 @@ input:focus, select:focus, textarea:focus { box-shadow: inset 0 0 0 1.5px var(--
 .spin { width: 34px; height: 34px; border-radius: 50%; border: 3.5px solid rgba(255,255,255,.18); border-top-color: #ff8077; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s !important; animation: spin 2s linear infinite !important; } }
+
+/* ============ 1.0.33: change a quick log's time any time; Instagram-style clear-glass tab bar ============ */
+.type { position: relative; cursor: pointer; }
+.type:focus-visible { outline: 2px solid rgba(179,165,255,.7); outline-offset: 2px; }
+.tclock { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); color: var(--text2); transition: background-color .15s, color .15s, transform .12s; }
+.tclock:hover { background: rgba(255,255,255,.2); color: var(--text); }
+.tclock:active { transform: scale(.9); }
+.tclock .ic { width: 17px; height: 17px; vertical-align: 0; }
+.entry[data-act="edit-log"] { cursor: pointer; border-radius: 10px; transition: background-color .15s; }
+.entry[data-act="edit-log"]:hover { background: rgba(255,255,255,.05); }
+@media (max-width: 599px) {
+  .tclock { width: 40px; height: 40px; top: 6px; right: 6px; }
+  .tclock .ic { width: 19px; height: 19px; }
+  /* tab bar: icons only, very clear glass with a bright rim, white selection capsule (like Instagram on iOS 26) */
+  nav.tabbar .pill button > span { display: none; }
+  nav.tabbar .pill button { gap: 0; justify-content: center; color: rgba(255,255,255,.66); }
+  nav.tabbar .pill button .ic { width: 27px; height: 27px; stroke-width: 1.9; }
+  nav.tabbar .pill button.on, nav.tabbar .pill button.hot, nav.tabbar .pill.lift button.on, nav.tabbar .pill.lift button.hot { color: #fff; }
+  nav.tabbar .pill.drag button.on:not(.hot) { color: rgba(255,255,255,.66); }
+  nav.tabbar .pill::before { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); }
+  nav.tabbar .pill { box-shadow: 0 10px 30px rgba(0,0,0,.32), 0 2px 6px rgba(0,0,0,.2); }
+  nav.tabbar .lens { background: rgba(255,255,255,.2); box-shadow: inset 0 .75px 0 rgba(255,255,255,.55), inset 0 0 0 .5px rgba(255,255,255,.22), 0 2px 10px rgba(0,0,0,.18); border-radius: 999px; }
+  nav.tabbar .pill.lift .lens, nav.tabbar .pill.drag .lens { background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.34), rgba(255,255,255,.12) 72%); }
+}
+@media (max-width: 599px) and (prefers-reduced-transparency: reduce) { nav.tabbar .pill::before { background: #3a3a40; -webkit-backdrop-filter: none; backdrop-filter: none; } }

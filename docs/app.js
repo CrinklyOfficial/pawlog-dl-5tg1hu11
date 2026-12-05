@@ -390,11 +390,11 @@ async function checkUpdate() {
 
 /* ---------- shared row/chip builders ---------- */
 const lastOf = (id) => all('log').filter((l) => l.type === id).sort((a, b) => b.ts.localeCompare(a.ts))[0];
-const typeBtn = (t) => { const l = lastOf(t.id); return `<button class="type" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta">${l ? ago(l.ts) : 'not yet'}</span></button>`; };
+const typeBtn = (t) => { const l = lastOf(t.id); return `<div class="type" role="button" tabindex="0" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta">${l ? ago(l.ts) : 'not yet'}</span><button type="button" class="tclock" data-act="log-at" data-id="${t.id}" aria-label="Log ${esc(t.name)} at a different time" title="Pick a time">${ic('clock')}</button></div>`; };
 function entryRow(l, del = false) {
   const t = typeInfo(l.type);
   const extra = [l.level, l.note].filter(Boolean).join(' · ');
-  return `<div class="entry"><span class="time">${fmtTs(l.ts)}</span><span class="tl">${glyph(t, true)}${esc(t.name)}</span><span class="grow muted">${esc(extra)}</span>${del ? `<button class="x" aria-label="Remove" data-act="del-log" data-id="${l.id}">${ic('x')}</button>` : ''}</div>`;
+  return `<div class="entry" role="button" tabindex="0" data-act="edit-log" data-id="${l.id}" title="Change time"><span class="time">${fmtTs(l.ts)}</span><span class="tl">${glyph(t, true)}${esc(t.name)}</span><span class="grow muted">${esc(extra)}</span>${del ? `<button class="x" aria-label="Remove" data-act="del-log" data-id="${l.id}">${ic('x')}</button>` : ''}</div>`;
 }
 const evChip = (e) => {
   const c = catOf(e.category).color;
@@ -507,11 +507,11 @@ function openAdd() {
   $('#modal').hidden = false;
 }
 
-function toast(msg, undo) {
+function toast(msg, undo, change) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" data-act="toast-undo">Undo</button>' : ''}`;
-  t._undo = undo || null; t.classList.add('show');
+  t.innerHTML = `<span>${esc(msg)}</span>${change ? '<button type="button" data-act="toast-change">Time</button>' : ''}${undo ? '<button type="button" data-act="toast-undo">Undo</button>' : ''}`;
+  t._undo = undo || null; t._change = change || null; t.classList.add('show');
   clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 5000);
 }
 
@@ -1280,11 +1280,23 @@ function openLogModal(typeId) {
     'Log it');
 }
 
+// Change when an entry happened (and its note) at any time, not only when it's recorded.
+function openLogEdit(id) {
+  const l = get('log', id); if (!l) return;
+  const info = typeInfo(l.type), d = new Date(l.ts);
+  openModal(`${ic(info.icon)} ${esc(info.name)}`,
+    field('Time', `<input type="time" name="time" required value="${pad(d.getHours())}:${pad(d.getMinutes())}">`) +
+    (info.detail === 'level' ? field('How much?', `<select name="level">${['a little', 'medium', 'a lot'].map((v) => `<option${v === l.level ? ' selected' : ''}>${v}</option>`).join('')}</select>`) : '') +
+    field('Notes (optional)', `<input name="note" value="${esc(l.note || '')}">`),
+    async (f) => save('log', { ...l, ts: stamp(dayOf(l.ts), f.get('time')), level: f.get('level') || l.level || '', note: f.get('note').trim() }),
+    'Save', `<button type="button" class="btn danger" data-act="del-log-modal" data-id="${id}">Delete</button>`);
+}
+
 async function quick(id) {
   const info = typeInfo(id);
   if (info.detail) return openLogModal(id);
   const rec = await save('log', { type: id, ts: new Date().toISOString(), level: '', note: '' });
-  toast('Logged ' + (info.name || id), () => remove('log', rec.id, true));
+  toast('Logged ' + (info.name || id), () => remove('log', rec.id, true), () => openLogEdit(rec.id));
 }
 
 function openTrackerModal() {
@@ -1620,6 +1632,10 @@ const actions = {
   'del-supply': (el, id) => remove('supply', id),
   'edit-profile': () => openProfileModal(false),
   'hero-add': openAdd,
+  'toast-change': () => { const t = $('#toast'); const f = t && t._change; if (t) t.classList.remove('show'); if (f) f(); },
+  'edit-log': (el, id) => openLogEdit(id),
+  'log-at': (el, id) => openLogModal(id),
+  'del-log-modal': async (el, id) => { await remove('log', id); closeModal(); },
   'toast-undo': () => { const t = $('#toast'); if (t && t._undo) { t._undo(); t._undo = null; } if (t) t.classList.remove('show'); render(); },
   'hero-log': () => { const q = document.getElementById('quicklog'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'reset-home': () => { try { localStorage.removeItem('pawlogHome'); } catch { /* ignore */ } render(); },
