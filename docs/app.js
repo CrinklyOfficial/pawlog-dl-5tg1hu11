@@ -27,6 +27,9 @@ function applyTheme() {
   const n = parseInt(t.accent.slice(1), 16), set = (k, v) => r.style.setProperty(k, v);
   set('--deep', deep); set('--bg', bg); set('--card', card); set('--raised', raised); set('--side', side); set('--group', card);
   set('--accent', t.accent); set('--accent-fill', t.accent); set('--accent-bg', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.14)`);
+  const paw = (x, y, a) => `<g transform='translate(${x} ${y}) rotate(${a})'><ellipse cx='0' cy='8' rx='11' ry='9'/><circle cx='-12' cy='-6' r='4.5'/><circle cx='-4' cy='-13' r='4.5'/><circle cx='5' cy='-13' r='4.5'/><circle cx='13' cy='-6' r='4.5'/></g>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='170' height='170' viewBox='0 0 170 170'><g fill='${t.accent}' fill-opacity='.05'>${paw(36, 44, -20)}${paw(124, 122, 25)}</g></svg>`;
+  set('--decal', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   r.dataset.glass = t.glass ? 'on' : 'off'; r.dataset.navstyle = t.nav;
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', deep);
 }
@@ -97,11 +100,11 @@ const BUILTIN = [
   { id: 'medication', name: 'Medication', icon: 'pill', detail: 'note' },
 ];
 
-const TABS = ['dashboard', 'todo', 'calendar', 'notes'];   // phone bottom bar; everything else lives under More
+const TABS = [];   // phone bottom bar (first 4 pages of the nav order); everything else lives under More
 const NAV_SECTIONS = { dashboard: 'Overview', log: 'Track', gallery: 'Memories', health: 'Health', supplies: 'Manage' };
 const PAGES = [
   ['dashboard', 'home', 'Dashboard'],
-  ['todo', 'list-check', 'To-do'],
+  ['todo', 'list-check', 'Tasks'],
   ['calendar', 'calendar', 'Calendar'],
   ['notes', 'note', 'Notes'],
   ['log', 'notebook', 'Daily Log'],
@@ -112,6 +115,20 @@ const PAGES = [
   ['supplies', 'cart', 'Supplies'],
   ['settings', 'settings', 'Settings'],
 ];
+const navOrder = () => {
+  const ids = PAGES.map((x) => x[0]).filter((id) => id !== 'settings');
+  let saved = []; try { saved = JSON.parse(localStorage.getItem('pawlogNav') || '[]'); } catch { /* default order */ }
+  const o = saved.filter((id) => ids.includes(id)); return [...o, ...ids.filter((id) => !o.includes(id))];
+};
+function moveNav(id, d) {
+  const o = navOrder(), i = o.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]];
+  try { localStorage.setItem('pawlogNav', JSON.stringify(o)); } catch { /* storage unavailable */ }
+  applyTabs();
+}
+function applyTabs() { TABS.length = 0; TABS.push(...navOrder().slice(0, 4)); const b = document.getElementById('tabbar'); if (b) b.innerHTML = ''; }
+applyTabs();
+
 
 const SHOT_INFO = {
   rabies: 'Protects against rabies, a deadly virus spread through bites from infected animals. It is required by law in most places. The first dose is usually given around 12 to 16 weeks old.',
@@ -148,6 +165,7 @@ const ICON = {
   cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h10.4a1 1 0 0 0 1-.8L22 7H6"/>',
   message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   send: '<path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   droplet: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
   circle: '<circle cx="12" cy="12" r="7"/>',
@@ -171,6 +189,7 @@ const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  'chev-up': '<path d="m18 15-6-6-6 6"/>',
   'chev-down': '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',
@@ -448,8 +467,8 @@ function todoView() {
     ['Coming up', open.filter((k) => k.due > t).sort(cmp)],
     ['Done', items.filter((k) => k.done).sort((a, b) => (b.doneDay || '').localeCompare(a.doneDay || ''))],
   ].filter(([, l]) => l.length);
-  return `<div class="row end"><span class="muted">${open.length ? open.length + ' to do' : 'All done'}</span><button class="btn primary sm" data-act="new-todo">+ New to-do</button></div>
-  ${groups.length ? groups.map(([h, l]) => `<div class="card"><div class="row between"><h3 class="sub" style="margin:0">${h}</h3>${h === 'Done' ? '<button class="btn ghost sm" data-act="clear-done">Clear completed</button>' : ''}</div>${l.map(row).join('')}</div>`).join('') : `<div class="card">${blank('clipboard', 'Nothing to do', 'Add a to-do and pick when it needs to be done.')}</div>`}`;
+  return `<div class="row end"><span class="muted">${open.length ? open.length + ' to do' : 'All done'}</span><button class="btn primary sm" data-act="new-todo">+ New task</button></div>
+  ${groups.length ? groups.map(([h, l]) => `${h === 'Done' && groups.length > 1 ? '<div class="donesep" role="separator"><span>Completed</span></div>' : ''}<div class="card"><div class="row between"><h3 class="sub" style="margin:0">${h}</h3>${h === 'Done' ? '<button class="btn ghost sm" data-act="clear-done">Clear completed</button>' : ''}</div>${l.map(row).join('')}</div>`).join('') : `<div class="card">${blank('clipboard', 'Nothing to do', 'Add a to-do and pick when it needs to be done.')}</div>`}`;
 }
 
 function openSayModal() {
@@ -478,7 +497,7 @@ function notesView() {
   const bar = sel
     ? `<span class="muted">${sel.size} selected</span><span class="row"><button class="btn ghost sm" data-act="note-all">${sel.size === list.length ? 'Select none' : 'Select all'}</button><button class="btn danger sm" data-act="note-del"${sel.size ? '' : ' disabled'}>${ui.noteConfirm ? 'Tap again to delete' : 'Delete' + (sel.size ? ' (' + sel.size + ')' : '')}</button><button class="btn sm" data-act="note-select">Done</button></span>`
     : `<span class="muted">${list.length} note${list.length === 1 ? '' : 's'}</span><span class="row">${list.length ? '<button class="btn sm" data-act="note-select">Select</button>' : ''}<button class="btn primary sm" data-act="new-pnote">+ New note</button></span>`;
-  return `<div class="row between">${bar}</div>${list.length && !anyRep && !sel ? '<p class="muted small nhint">Double-tap a note to reply</p>' : ''}
+  return `<div class="row between">${bar}</div>${list.length && !anyRep && !sel ? '<p class="muted small nhint">Tap a note to reply, double-tap to edit</p>' : ''}
   ${days.length ? days.map((d) => `<h3 class="daylbl${d === t ? ' nowd' : ''}">${dayLabel(d)}</h3><div class="notes${d === t ? ' nowd' : ''}">${list.filter((n) => n.date === d).map(card).join('')}</div>`).join('')
     : `<div class="card">${blank('clipboard', 'No notes yet', `Jot down anything about ${esc(profile().name || 'your dog')}: a reminder, how the day went, or something to tell the vet.`)}</div>`}`;
 }
@@ -487,7 +506,7 @@ function threadHtml(id) {
   const n = get('vetNote', id); if (!n) return '';
   const reps = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const meId = cloud.user && cloud.user.id, who = (u) => { const m = cloud.members.find((x) => x.user_id === u); return m ? m.username || 'Member' : ''; };
-  const bubble = (r) => { const mine = !r.by || r.by === meId; return `<div class="msg${mine ? ' mine' : ''}">${!mine && who(r.by) ? `<span class="mby">${esc(who(r.by))}</span>` : ''}<div class="mb"><p>${esc(r.text)}</p></div><span class="mt">${r.at ? fmtTs(r.at) : ''}${mine ? ` · <a role="button" tabindex="0" data-act="del-reply" data-id="${r.id}" data-note="${id}">Delete</a>` : ''}</span></div>`; };
+  const bubble = (r) => { const mine = !r.by || r.by === meId; return `<div class="msg${mine ? ' mine' : ''}">${!mine && who(r.by) ? `<span class="mby">${esc(who(r.by))}</span>` : ''}<div class="mb"><p>${esc(r.text)}</p></div><span class="mt">${r.at ? fmtTs(r.at) : ''}${mine ? `<button type="button" class="mdel" aria-label="Delete reply" data-act="del-reply" data-id="${r.id}" data-note="${id}">${ic('trash')}</button>` : ''}</span></div>`; };
   return `<div class="row between"><h2>Replies</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
     <div class="orig"><b>${esc(n.title || 'Note')}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<span class="mt">${fmtDate(n.date)}</span></div>
     <div class="msgs">${reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>'}</div>
@@ -525,7 +544,7 @@ function openNoteEdit(id) {
 function openTodoModal(id) {
   const k = id ? get('task', id) : { due: today(), time: '', prio: 'med', name: '' };
   const radios = Object.entries(PRIO).map(([v, l]) => `<label class="pr ${v}"><input type="radio" name="prio" value="${v}" ${k.prio === v ? 'checked' : ''}><span>${l}</span></label>`).join('');
-  openModal(id ? 'Edit to-do' : 'New to-do',
+  openModal(id ? 'Edit task' : 'New task',
     field('What needs doing?', `<input name="name" required maxlength="120" value="${esc(k.name)}" placeholder="e.g. Pick up flea medicine">`) +
     field('Due date', `<input type="date" name="due" required value="${k.due}">`) +
     field('Time (optional)', `<input type="time" name="time" value="${k.time || ''}">`) +
@@ -547,7 +566,7 @@ function homeOrder() {
 }
 const hb = (key, html, ord) => (html ? `<div class="hb" data-hb="${key}" style="order:${ord[key]}">${html}</div>` : '');
 function openAdd() {
-  const items = [['new-pnote', 'note', 'Note'], ['new-todo', 'check-square', 'To-do'], ['new-event', 'calendar', 'Event'], ['new-note', 'shield', 'Vet note'], ['new-weight', 'scale', 'Weight'], ['new-photo', 'image', 'Photo']];
+  const items = [['new-pnote', 'note', 'Note'], ['new-todo', 'check-square', 'Task'], ['new-event', 'calendar', 'Event'], ['new-note', 'shield', 'Vet note'], ['new-weight', 'scale', 'Weight'], ['new-photo', 'image', 'Photo']];
   $('#modal').innerHTML = `<div class="sheet more addsheet" role="dialog" aria-modal="true" aria-label="Add"><div class="row between"><h2>Add</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div><div class="mgrid">${items.map(([a, i, l]) => `<button data-act="${a}"><span class="mico" aria-hidden="true">${ic(i)}</span><span>${l}</span></button>`).join('')}</div></div>`;
   $('#modal').hidden = false;
 }
@@ -579,7 +598,7 @@ function phoneHero(p, d) {
   const photo = p.photo ? `<img class="hbg" src="${esc(p.photo)}" alt="">` : `<div class="hbg art">${dogArt('awake')}</div>`;
   const nm = esc(p.name || 'Your dog'), bits = [p.breed && esc(p.breed), p.dob && ageText(p.dob)].filter(Boolean).join(' · ');
   return `<div class="phhero">${photo}<div class="hshade"></div>
-    <button class="hcirc" data-act="hero-add" aria-label="Add a note, to-do, event or more">${ic('plus')}</button>
+    <button class="hcirc" data-act="hero-add" aria-label="Add a note, task, event or more">${ic('plus')}</button>
     <div class="hcol"><h2>${nm}</h2><p>${bits || 'Add a breed and birthday in the profile'}</p></div>
   </div>
   <div class="hstats">
@@ -683,7 +702,7 @@ function dashView() {
   ].slice(0, 3);
   const todayCard = `<div class="card today">
     <div class="ringwrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="rt"/><circle cx="50" cy="50" r="44" class="rf" stroke-dasharray="${(C * ring).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div class="rtxt"><b>${total ? doneAll + '/' + total : '✓'}</b><span>done</span></div></div>
-    <div class="grow"><div class="row between"><h2>Today</h2><button class="link" data-nav="todo">All to-dos</button></div>
+    <div class="grow"><div class="row between"><h2>Today</h2><button class="link" data-nav="todo">All tasks</button></div>
       ${next.length ? next.join('') : `<p class="muted" style="margin-top:6px">${total ? 'Everything is done. Nice work' : 'Nothing is due today. Enjoy the day with ' + esc(p.name || 'your dog') + '.'}</p>`}</div></div>`;
 
   const ord = homeOrder();
@@ -995,6 +1014,7 @@ function setView() {
       <div class="crow"><span class="clab">App color</span><div class="pals">${Object.entries(PALETTES).map(([k, v]) => `<button type="button" class="pal${th.palette === k ? ' on' : ''}" data-act="th-pal" data-id="${k}" aria-pressed="${th.palette === k}"><i style="background:${v[3]};box-shadow:inset 0 0 0 6px ${v[1]}"></i><span>${v[0]}</span></button>`).join('')}</div></div>
       <div class="srow"><span class="value">Liquid glass<div class="sub-line">Translucent bars and sheets</div></span><button type="button" class="tswitch${th.glass ? ' on' : ''}" role="switch" aria-checked="${th.glass}" aria-label="Liquid glass" data-act="th-glass"></button></div>
       <div class="crow navsec"><span class="clab">Navigation bar</span><div class="navopts">${NAVS.map(([k, n, d]) => `<button type="button" class="navopt${th.nav === k ? ' on' : ''}" data-act="th-nav" data-id="${k}" aria-pressed="${th.nav === k}"><span class="npv npv-${k}"><i></i><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
+      <div class="crow navsec"><span class="clab">Nav bar order</span><div class="norder">${navOrder().map((id, k, arr) => { const [, icon, label] = PAGES.find((x) => x[0] === id); return `${k === 4 ? '<div class="nosep"><span>In More</span></div>' : ''}<div class="nrow${k < 4 ? ' inbar' : ''}"><span class="nic">${ic(icon)}</span><span class="grow">${label}</span><button type="button" class="nmv" data-act="nav-up" data-id="${id}" aria-label="Move ${label} up"${k === 0 ? ' disabled' : ''}>${ic('chev-up')}</button><button type="button" class="nmv" data-act="nav-down" data-id="${id}" aria-label="Move ${label} down"${k === arr.length - 1 ? ' disabled' : ''}>${ic('chev-down')}</button></div>`; }).join('')}</div></div>
       <div class="srow"><span class="value">Reset appearance</span><button type="button" class="btn sm" data-act="th-reset">Reset</button></div>
     </div></section>
     <section>${head('Pet profile')}<div class="group">
@@ -1194,12 +1214,15 @@ function setSidebar(collapsed) {
 
 /* ---------- modals ---------- */
 function openMore() {
-  const m = me(), pr = pets();
-  const rest = PAGES.filter(([id]) => !TABS.includes(id) && id !== 'settings');
+  const m = me(), pr = pets(), nm = m.username || 'Account';
+  const rest = navOrder().slice(TABS.length).map((id) => PAGES.find((x) => x[0] === id));
+  const me_ava = m.avatar ? `<img class="ava" src="${esc(m.avatar)}" alt="">` : `<span class="ava ph ini" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || '?')}</span>`;
   $('#modal').innerHTML = `<div class="sheet more" role="dialog" aria-modal="true" aria-label="More">
     <div class="row between"><h2>More</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
+    <div class="mme"><button type="button" class="mwho" data-nav="settings">${me_ava}<span>${esc(nm)}</span></button><button type="button" class="mset" data-nav="settings" aria-label="Settings">${ic('settings')}</button></div>
     <div class="mgrid">${rest.map(([id, icon, label]) => `<button data-nav="${id}" class="${id === ui.page ? 'on' : ''}"><span class="mico">${ic(icon)}</span><span>${label}</span></button>`).join('')}</div>
-    <div class="mpets"><span class="mlbl">Pets</span>${pr.map((x) => `<button data-act="more-pet" data-id="${x.id}" class="${x.id === ui.petId ? 'on' : ''}">${avatar(x, 'ava sm')}<span>${esc(x.name)}</span></button>`).join('')}<button data-act="new-pet">${ic('plus')}<span>Add</span></button></div>
+    <div class="mlbl">Pets</div>
+    <div class="mpets">${pr.map((x) => `<button type="button" data-act="more-pet" data-id="${x.id}" class="${x.id === ui.petId ? 'on' : ''}">${avatar(x, 'ava sm')}<span>${esc(x.name)}</span></button>`).join('')}<button type="button" data-act="new-pet">${ic('plus')}<span>Add pet</span></button></div>
   </div>`;
   $('#modal').hidden = false;
   renderDock();
@@ -1230,9 +1253,9 @@ const sheetFx = {
     sh._y = y; sh.style.transform = y ? `translate3d(0,${y.toFixed(1)}px,0)` : '';
     $('#modal').style.setProperty('--p', String(Math.max(0, Math.min(1, 1 - y / (sh.offsetHeight || 1)))));
   },
-  to(sh, target, v, done) {
+  to(sh, target, v, done, o = {}) {
     if (sh._a) sh._a.stop();
-    sh._a = spring({ from: sh._y || 0, to: target, v, response: target ? 0.36 : 0.34, onUpdate: (x) => sheetFx.setY(sh, x), onDone: () => { sh._a = null; if (done) done(); } });
+    sh._a = spring({ from: sh._y || 0, to: target, v, response: o.response || (target ? 0.36 : 0.34), damping: o.damping || 1, onUpdate: (x) => sheetFx.setY(sh, x), onDone: () => { sh._a = null; if (done) done(); } });
   },
   hide() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; m.style.removeProperty('--p'); renderDock(); },
   dismiss(sh, v) {
@@ -1256,7 +1279,7 @@ function bindSheets() {
     if (!sh || !sh.classList.contains('sheet') || sh._init || ov.hidden || !isPhone() || calm()) return;
     sh._init = true; sh.style.animation = 'none';
     sheetFx.setY(sh, sh.offsetHeight || innerHeight);
-    sheetFx.to(sh, 0, 0);
+    sheetFx.to(sh, 0, 0, null, sh.classList.contains('more') || sh.classList.contains('thread') ? { response: 0.52, damping: 0.62 } : undefined);
   }).observe(ov, { childList: true });
 
   let sh = null, sx = 0, sy = 0, y0 = 0, live = false, hist = [];
@@ -1650,12 +1673,14 @@ const actions = {
   'th-pal': (el, id) => themeSet({ palette: id }),
   'th-nav': (el, id) => themeSet({ nav: id }),
   'th-glass': () => themeSet({ glass: !themeGet().glass }),
-  'th-reset': () => { try { localStorage.removeItem('pawlogTheme'); } catch { /* ignore */ } applyTheme(); },
+  'th-reset': () => { try { localStorage.removeItem('pawlogTheme'); localStorage.removeItem('pawlogNav'); } catch { /* ignore */ } applyTheme(); applyTabs(); },
+  'nav-up': (el, id) => moveNav(id, -1),
+  'nav-down': (el, id) => moveNav(id, 1),
   'edit-pnote': (el, id) => {
     if (!ui.noteSel) {
-      // one tap edits after a beat; a second tap on the same note inside that beat opens its replies
-      if (ui.noteTap && ui.noteTap.id === id) { clearTimeout(ui.noteTap.t); ui.noteTap = null; return openThread(id); }
-      ui.noteTap = { id, t: setTimeout(() => { ui.noteTap = null; openNoteEdit(id); }, 280) };
+      // one tap opens the replies after a beat; a second tap on the same note inside that beat edits it
+      if (ui.noteTap && ui.noteTap.id === id) { clearTimeout(ui.noteTap.t); ui.noteTap = null; return openNoteEdit(id); }
+      ui.noteTap = { id, t: setTimeout(() => { ui.noteTap = null; openThread(id); }, 280) };
       return;
     }
     ui.noteConfirm = false;
@@ -1705,7 +1730,7 @@ const actions = {
   search: () => spOpen(),
   tour: () => { closeModal(); maybeOnboard(true); },
   'more-pet': (el, id) => { setPet(id); closeModal(); },
-  'new-pet': () => { ui.petMenu = false; openProfileModal(true); },
+  'new-pet': () => { ui.petMenu = false; closeModal(true); openProfileModal(true); },
   'del-pet': async (el, id) => {
     if (!armed(el, 'Tap again: deletes all their data')) return;
     for (const k of PET_KINDS) for (const r of allRaw(k)) if (petOf(r) === id) await remove(k, r.id);
@@ -1823,7 +1848,7 @@ boot().catch((err) => alert('Could not start Pawlog: ' + (err.message || err)));
 const Q = { open: false, sel: 0, items: [] };
 function searchIndex() {
   const out = [], add = (group, icon, title, sub, o, extra = '') => out.push({ group, icon, title: title || 'Untitled', sub, ...o, hay: `${title} ${sub} ${extra}`.toLowerCase() });
-  all('task').forEach((k) => add(k.todo ? 'To-dos' : 'Care tasks', k.todo ? 'list-check' : 'check-square', k.name, k.todo ? (k.done ? 'Done' : 'Due ' + fmtDate(k.due)) : 'Care task', { page: k.todo ? 'todo' : 'care', id: k.id }));
+  all('task').forEach((k) => add(k.todo ? 'Tasks' : 'Care tasks', k.todo ? 'list-check' : 'check-square', k.name, k.todo ? (k.done ? 'Done' : 'Due ' + fmtDate(k.due)) : 'Care task', { page: k.todo ? 'todo' : 'care', id: k.id }));
   all('event').forEach((e) => add('Calendar', 'calendar', e.title, fmtDate(e.date) + (e.time ? ' · ' + fmtTime(e.time) : ''), { page: 'calendar', id: e.id, date: e.date }, e.notes));
   all('vetNote').filter((n) => n.kind !== 'reply').forEach((n) => add(n.kind === 'note' ? 'Notes' : 'Health & Vet', n.kind === 'note' ? 'note' : 'plus-square', n.title || (n.kind === 'exam' ? 'Exam' : 'Note'), fmtDate(n.date), { page: n.kind === 'note' ? 'notes' : 'health', id: n.id }, `${n.text || ''} ${n.vet || ''}`));
   all('shot').forEach((s) => add('Health & Vet', 'shield', s.name + ' shot', s.next ? 'Next ' + fmtDate(s.next) : 'Vaccine', { page: 'health', id: s.id }, s.about));
