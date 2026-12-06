@@ -1595,3 +1595,64 @@ input:focus, select:focus, textarea:focus { box-shadow: inset 0 0 0 1.5px var(--
 @media (min-width: 600px) {
   .gate, .onb { background: #0f0e0d; }
 }
+
+/* ============ 1.0.36 Phone, unslopped (<600px) ============
+   Same warm graphite and amber as desktop. No colour washes behind content; the dog is the one rich thing on Today.
+   Tab bar: clear dark glass that actually refracts what scrolls under it, bright rim, lighter capsule on the active tab.
+   Design pass after unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+.seenote { color: var(--accent); text-decoration: none; cursor: pointer; }
+@media (max-width: 599px) {
+  :root {
+    --bg: #0f0e0d; --group: #1c1b19; --fill: rgba(239,233,222,.07); --fill2: rgba(239,233,222,.12); --sep: rgba(239,233,222,.1);
+    --text: #efe9de; --text2: #b3ada2; --text3: #8f897f;
+    --accent: #e8b35f; --accent-fill: #e8b35f; --accent-bg: rgba(232,179,95,.14);
+    --ok: #4cc38a; --warn: #e8b35f; --bad: #ff7a7e;
+    --glass: #1c1b19; --hair: rgba(239,233,222,.1); --hair-top: rgba(239,233,222,.14);
+  }
+  html, body { background: #0f0e0d; }
+  body::before { display: none; }
+  .ic { stroke-width: 1.6; }
+  .hico { color: var(--text); }
+  .hbg.art { background: #1c1b19; }
+  .gate, .onb { background: #0f0e0d; }
+  .top, .tabhead { background: rgba(15,14,13,.82); }
+  h1, h2, h3, .big { letter-spacing: 0; }
+  .btn.primary { background: #efe9de; color: #161514; box-shadow: none; }
+  .type, .card, .group { background: #1c1b19; box-shadow: inset 0 0 0 1px var(--hair); }
+  .glyph, .glyph.sm { background: none; color: var(--text2); }
+  .glyph .ic, .entry .glyph .ic { color: var(--text2); }
+  .type .ta { font-size: 12px; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .ldot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--text3); vertical-align: 1px; }
+  .ldot.on { background: var(--accent); box-shadow: none; }
+
+  /* settings gear next to the name: just the icon, no disc */
+  .agear { background: none; box-shadow: none; width: 32px; height: 32px; color: var(--text); }
+  .agear .ic { width: 22px; height: 22px; }
+
+  /* tab bar: clear glass */
+  nav.tabbar .pill { box-shadow: 0 8px 28px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.25); }
+  nav.tabbar .pill::before { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03) 55%, rgba(255,255,255,.07));
+    -webkit-backdrop-filter: blur(10px) saturate(2.1) brightness(1.15) contrast(1.05); backdrop-filter: blur(10px) saturate(2.1) brightness(1.15) contrast(1.05);
+    box-shadow: inset 0 0 0 .75px rgba(255,255,255,.22), inset 0 1.25px 1px rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.2), inset 1.5px 0 3px -1px rgba(255,255,255,.18), inset -1.5px 0 3px -1px rgba(255,255,255,.18); }
+  nav.tabbar .pill::after { display: none; }
+  nav.tabbar .lens { background: rgba(255,255,255,.16); box-shadow: inset 0 .75px 1px rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.18), inset 0 -.75px 1px rgba(255,255,255,.18); }
+  nav.tabbar .pill.lift .lens, nav.tabbar .pill.drag .lens { background: rgba(255,255,255,.12); box-shadow: inset 0 1px 1.5px rgba(255,255,255,.7), inset 0 -1px 1.5px rgba(255,255,255,.4), inset 0 0 0 .5px rgba(255,255,255,.25), 0 4px 14px rgba(0,0,0,.25); }
+  nav.tabbar .pill button { color: rgba(255,255,255,.78); }
+  nav.tabbar .pill button.on, nav.tabbar .pill button.hot, nav.tabbar .pill.lift button.on, nav.tabbar .pill.lift button.hot { color: #fff; }
+  nav.tabbar .pill button .ic { width: 26px; height: 26px; stroke-width: 1.8; }
+  nav.tabbar .pill button.on .ic { stroke-width: 2.1; }
+
+  /* More: even 20px gutters, header aligned with the grid, grabber centred */
+  .sheet.more:not(.addsheet) { padding: 10px 20px calc(env(safe-area-inset-bottom) + 20px); background: rgba(24,23,21,.86); box-shadow: 0 -8px 32px rgba(0,0,0,.4), inset 0 .75px 0 rgba(255,255,255,.2); }
+  .sheet.more:not(.addsheet)::before { margin: 0 auto 12px; }
+  .sheet.more:not(.addsheet) > .row.between { padding: 0; margin: 0 0 16px; align-items: center; }
+  .sheet.more:not(.addsheet) > .row.between h2 { font-size: 20px; font-weight: 600; }
+  .sheet.more:not(.addsheet) > .row.between .x { margin: 0 -10px 0 0; }
+  .sheet.more .mgrid { gap: 12px; }
+  .sheet.more .mgrid button { min-height: 88px; padding: 12px 8px; border-radius: 16px; background: rgba(239,233,222,.07); font-weight: 500; }
+  .sheet.more .mico .ic { color: var(--text); }
+  .sheet.more .mgrid button.on, .sheet.more .mpets button.on { background: rgba(239,233,222,.14); box-shadow: inset 0 0 0 1px rgba(239,233,222,.2); }
+  .sheet.more .mpets { margin: 20px -20px 0; padding: 0 20px; gap: 8px; }
+  .sheet.more .mlbl { padding: 0 0 8px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text3); }
+}
+@media (max-width: 599px) { .sheet.more .mpets button:last-child .ic { color: var(--text2); } }

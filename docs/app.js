@@ -393,8 +393,8 @@ const lastOf = (id) => all('log').filter((l) => l.type === id).sort((a, b) => b.
 const typeBtn = (t) => { const l = lastOf(t.id); return `<div class="type" role="button" tabindex="0" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta"><i class="ldot${l && Date.now() - new Date(l.ts) < 3 * 36e5 ? ' on' : ''}"></i>${l ? ago(l.ts) : 'not yet'}</span></div>`; };
 function entryRow(l, del = false) {
   const t = typeInfo(l.type);
-  const extra = [l.level, l.note].filter(Boolean).join(' · ');
-  return `<div class="entry" data-hold="edit-log" data-id="${l.id}" title="Hold to change the time"><span class="time">${fmtTs(l.ts)}</span><span class="tl">${glyph(t, true)}${esc(t.name)}</span><span class="grow muted">${esc(extra)}</span>${del ? `<button class="x" aria-label="Remove" data-act="del-log" data-id="${l.id}">${ic('x')}</button>` : ''}</div>`;
+  const extra = [esc(l.level || ''), l.note ? `<a class="seenote" role="button" tabindex="0" data-act="edit-log" data-id="${l.id}">See note</a>` : ''].filter(Boolean).join(' · ');
+  return `<div class="entry" data-hold="edit-log" data-id="${l.id}"><span class="time">${fmtTs(l.ts)}</span><span class="tl">${glyph(t, true)}${esc(t.name)}</span><span class="grow muted">${extra}</span>${del ? `<button class="x" aria-label="Remove" data-act="del-log" data-id="${l.id}">${ic('x')}</button>` : ''}</div>`;
 }
 const evChip = (e) => {
   const c = catOf(e.category).color;
@@ -681,7 +681,6 @@ function dashView() {
 
     ${hb('recent', `<div class="card">
       <div class="row between"><h2>Recent activity</h2><button class="link" data-nav="log">View log</button></div>
-      ${recent.length ? '<p class="muted small holdhint">Hold an entry to change its time</p>' : ''}
       ${recent.length ? recent.slice(0, 10).map((l) => entryRow(l, true)).join('') : blank('bone', 'Nothing logged yet', `Tap a button above to log ${p.name}\'s day.`)}
     </div>`, ord)}
 
