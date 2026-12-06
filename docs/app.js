@@ -18,8 +18,12 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.40';
+const APP_VERSION = '1.0.41';
 const CHANGELOG = [
+  ['1.0.41', 'Search, and a cleaner keyboard', [
+    ['search', 'Search on Home', 'A search box under the header searches everything in the app: tasks, events, notes, logs, training, supplies and photos.'],
+    ['note', 'Search in Notes', 'The Notes page has its own search that looks through note titles, text and replies.'],
+    ['message', 'Keyboard', 'On iPhone, text fields no longer show the up, down and check bar above the keyboard.']]],
   ['1.0.40', 'What\'s New and a steadier reply box', [
     ['star', 'What\'s New', 'Every update now opens with a summary of what changed, plus a full version history.'],
     ['paw', 'Always up to date', 'The web app checks for a newer version when it opens and refreshes itself.'],
@@ -550,7 +554,7 @@ function notesView() {
   const list = all('vetNote').filter((n) => n.kind === 'note').sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
   const dayLabel = (d) => (d === t ? 'Today' : diffDays(t, d) === 1 ? 'Yesterday' : fmtDate(d));
   const days = [...new Set(list.map((n) => n.date))];
-  const reps = {}; all('vetNote').forEach((x) => { if (x.kind === 'reply') reps[x.parent] = (reps[x.parent] || 0) + 1; });
+  const reps = {}, rtx = {}; all('vetNote').forEach((x) => { if (x.kind === 'reply') { reps[x.parent] = (reps[x.parent] || 0) + 1; rtx[x.parent] = (rtx[x.parent] || '') + ' ' + x.text; } });
   const anyRep = Object.keys(reps).length > 0;
   const card = (n) => {
     const rc = reps[n.id] || 0, m = shared && n.by && cloud.members.find((x) => x.user_id === n.by);
@@ -563,10 +567,38 @@ function notesView() {
   const bar = sel
     ? `<span class="muted">${sel.size} selected</span><span class="row"><button class="btn ghost sm" data-act="note-all">${sel.size === list.length ? 'Select none' : 'Select all'}</button><button class="btn danger sm" data-act="note-del"${sel.size ? '' : ' disabled'}>${ui.noteConfirm ? 'Tap again to delete' : 'Delete' + (sel.size ? ' (' + sel.size + ')' : '')}</button><button class="btn sm" data-act="note-select">Done</button></span>`
     : `<span class="muted">${list.length} note${list.length === 1 ? '' : 's'}</span><span class="row">${list.length ? '<button class="btn sm" data-act="note-select">Select</button>' : ''}<button class="btn primary sm" data-act="new-pnote">+ New note</button></span>`;
-  return `<div class="row between">${bar}</div>${list.length && !anyRep && !sel ? '<p class="muted small nhint">Tap a note to reply, double-tap to edit</p>' : ''}
-  ${days.length ? days.map((d) => `<h3 class="daylbl${d === t ? ' nowd' : ''}">${dayLabel(d)}</h3><div class="notes${d === t ? ' nowd' : ''}">${list.filter((n) => n.date === d).map(card).join('')}</div>`).join('')
-    : `<div class="card">${blank('clipboard', 'No notes yet', `Jot down anything about ${esc(profile().name || 'your dog')}: a reminder, how the day went, or something to tell the vet.`)}</div>`}`;
+  // notes only: title, text and replies
+  const listHtml = (q) => {
+    const words = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const L = words.length ? list.filter((n) => { const h = `${n.title || ''} ${n.text || ''} ${rtx[n.id] || ''}`.toLowerCase(); return words.every((w) => h.includes(w)); }) : list;
+    const ds = [...new Set(L.map((n) => n.date))];
+    if (ds.length) return ds.map((d) => `<h3 class="daylbl${d === t ? ' nowd' : ''}">${dayLabel(d)}</h3><div class="notes${d === t ? ' nowd' : ''}">${L.filter((n) => n.date === d).map(card).join('')}</div>`).join('');
+    return words.length ? `<p class="muted nores">No notes match “${esc(q.trim())}”</p>` : `<div class="card">${blank('clipboard', 'No notes yet', `Jot down anything about ${esc(profile().name || 'your dog')}: a reminder, how the day went, or something to tell the vet.`)}</div>`;
+  };
+  ui.nlist = listHtml;
+  return `<div class="row between">${bar}</div>${list.length && !anyRep && !sel && !ui.nq ? '<p class="muted small nhint">Tap a note to reply, double-tap to edit</p>' : ''}
+  ${list.length ? searchBox('nq', 'Search notes', ui.nq) : ''}
+  <div id="nlist">${listHtml(ui.nq)}</div>`;
 }
+function searchBox(id, ph, val) {
+  return `<div class="sbox ${id === 'hq' ? 'hsearch' : 'nsearch'}" role="search">${ic('search')}<input id="${id}" type="search" placeholder="${ph}" autocomplete="off" autocapitalize="none" aria-label="${ph}" value="${esc(val || '')}"><button type="button" class="sclr" data-act="${id}-clear" aria-label="Clear search"${val ? '' : ' hidden'}>${ic('x')}</button></div>`;
+}
+// Home: searches everything in the app. The results replace the Home cards while there is a query.
+function homeSearchDraw() {
+  const v = $('#view'), box = $('#hres'), q = (ui.hq || '').trim();
+  if (!box) { v.classList.remove('searching'); return; }
+  v.classList.toggle('searching', !!q);
+  if (!q) { box.innerHTML = ''; return; }
+  ui.hitems = searchRun(q);
+  const hl = (t) => { const e = esc(t); const ws = q.split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); return ws.length ? e.replace(new RegExp('(' + ws.join('|') + ')', 'ig'), '<mark>$1</mark>') : e; };
+  let last = '';
+  box.innerHTML = ui.hitems.length ? ui.hitems.map((it, k) => { const head = it.group !== last ? `<div class="sgrp">${esc(it.group)}</div>` : ''; last = it.group; return `${head}<button type="button" class="sit" data-act="hq-go" data-k="${k}"><span class="sico">${ic(it.icon)}</span><span class="stxt"><b>${hl(it.title)}</b><small>${hl(it.sub)}</small></span></button>`; }).join('') : `<p class="muted nores">Nothing found for “${esc(q)}”</p>`;
+}
+document.addEventListener('input', (e) => {
+  const t = e.target, id = t && t.id; if (id !== 'hq' && id !== 'nq') return;
+  const b = t.closest('.sbox').querySelector('.sclr'); if (b) b.hidden = !t.value;
+  if (id === 'hq') { ui.hq = t.value; homeSearchDraw(); } else { ui.nq = t.value; const l = $('#nlist'); if (l && ui.nlist) l.innerHTML = ui.nlist(t.value); }
+});
 
 function threadHtml(id) {
   const n = get('vetNote', id); if (!n) return '';
@@ -788,6 +820,7 @@ function dashView() {
   const ord = homeOrder();
   const heroData = { w, appt, upcoming, n: todayLog.length, dueDone: doneN, dueTotal: dueTasks.length, shots: shotsSoon.length };
   return `
+  ${searchBox('hq', 'Search Pawlog', ui.hq)}<div id="hres" class="hres"></div>
   ${phoneHero(p, heroData)}
   <div class="hlist">
   <div class="card hero">
@@ -1274,6 +1307,7 @@ function render() {
   } catch (err) {
     $('#view').innerHTML = `<div class="card"><p>Something went wrong showing this page.</p><p class="muted small">${esc(err.message || err)}</p></div>`;
   }
+  if (ui.page === 'dashboard') homeSearchDraw(); else $('#view').classList.remove('searching');
 
 }
 
@@ -1748,6 +1782,9 @@ const actions = {
   'del-note': async (el, id) => { const rs = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id); await remove('vetNote', id); await Promise.all(rs.map((x) => remove('vetNote', x.id, true))); closeModal(); },
   'new-pnote': () => openNoteEdit(),
   'open-thread': (el, id) => openThread(id),
+  'hq-go': (el) => { const it = ui.hitems && ui.hitems[+el.dataset.k]; ui.hq = ''; if (it) goHit(it); },
+  'hq-clear': () => { ui.hq = ''; },
+  'nq-clear': () => { ui.nq = ''; },
   'reply-send': (el) => sendReply(el.closest('#replyform')),
   'whats-close': () => { markSeen(); closeModal(); },
   'del-reply': async (el, id) => {
@@ -2117,3 +2154,60 @@ function spClose(keep) {
 })();
 
 whatsNewCheck();
+
+
+/* ---------- iOS keyboard: no up / down / check bar ----------
+   iOS attaches that bar to real <input> and <textarea> fields and offers no way to hide it. A contenteditable element
+   never gets it, so on iOS each text field is shown as a contenteditable stand-in that mirrors into the real (hidden) field. */
+(function fieldProxies() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios && !/[?&]proxy=1/.test(location.search)) return;
+  const TYPES = new Set(['text', 'search', 'email', 'tel', 'url', 'number', '']);
+  for (const C of [HTMLInputElement, HTMLTextAreaElement]) {
+    const f = C.prototype.focus; C.prototype.focus = function (o) { return this._px ? this._px.focus(o) : f.call(this, o); };
+  }
+  const make = (el) => {
+    if (el._px || el.closest('#gate, .onb')) return;
+    const ta = el.tagName === 'TEXTAREA', type = ta ? '' : (el.getAttribute('type') || '').toLowerCase();
+    if (!ta && !TYPES.has(type)) return;
+    if (el.disabled || el.readOnly) return;
+    const proto = Object.getOwnPropertyDescriptor(ta ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value');
+    const px = document.createElement('div');
+    px.className = 'cfield' + (ta ? ' multi' : ''); px.setAttribute('role', 'textbox'); px.dataset.ph = el.placeholder || '';
+    if (ta) px.setAttribute('aria-multiline', 'true');
+    const lab = el.getAttribute('aria-label') || (el.closest('label') && el.closest('label').querySelector('span') && el.closest('label').querySelector('span').textContent); if (lab) px.setAttribute('aria-label', lab);
+    px.contentEditable = 'plaintext-only'; if (px.contentEditable !== 'plaintext-only') px.contentEditable = 'true';
+    const mode = { number: 'decimal', tel: 'tel', email: 'email', url: 'url' }[type]; if (mode) px.setAttribute('inputmode', mode);
+    px.setAttribute('enterkeyhint', ta ? 'enter' : type === 'search' ? 'search' : 'done');
+    if (type === 'email' || type === 'url' || type === 'search') px.setAttribute('autocapitalize', 'none');
+    if (ta) px.style.minHeight = ((+el.rows || 2) * 1.45 + 1.6) + 'em';
+    px.textContent = el.value;
+    if (el.required) { px.dataset.req = '1'; el.required = false; }
+    const max = el.maxLength > 0 ? el.maxLength : 0;
+    Object.defineProperty(el, 'value', { configurable: true, get() { return proto.get.call(this); }, set(v) { proto.set.call(this, v); if (px.textContent !== String(v)) px.textContent = v; } });
+    el.classList.add('cf-hide'); el.insertAdjacentElement('afterend', px); el._px = px;
+    px.addEventListener('input', () => {
+      let t = px.innerText.replace(/ /g, ' '); if (!ta) t = t.replace(/\n/g, ' ');
+      if (!t.trim()) { t = ''; if (px.textContent) px.textContent = ''; }
+      if (max && t.length > max) { t = t.slice(0, max); px.textContent = t; const r = document.createRange(); r.selectNodeContents(px); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }
+      proto.set.call(el, t); px.classList.remove('bad');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    px.addEventListener('keydown', (e) => {
+      const k = new KeyboardEvent('keydown', { key: e.key, bubbles: true, cancelable: true });
+      el.dispatchEvent(k);
+      if (k.defaultPrevented) { e.preventDefault(); return; }
+      if (e.key === 'Enter' && !ta) { e.preventDefault(); if (el.form && el.form.requestSubmit) el.form.requestSubmit(); else px.blur(); }
+    });
+    px.addEventListener('focus', () => el.dispatchEvent(new FocusEvent('focus')));
+    px.addEventListener('blur', () => el.dispatchEvent(new FocusEvent('blur')));
+  };
+  const scan = (root) => { if (root.nodeType !== 1) return; if (root.matches && root.matches('input, textarea')) make(root); root.querySelectorAll && root.querySelectorAll('input, textarea').forEach(make); };
+  // a stand-in can't be "required" for the browser, so check it here before a form is submitted
+  document.addEventListener('submit', (e) => {
+    const bad = [...e.target.querySelectorAll('.cfield[data-req]')].find((p) => !p.previousElementSibling.value.trim());
+    if (bad) { e.preventDefault(); e.stopImmediatePropagation(); bad.classList.add('bad'); bad.focus(); }
+  }, true);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true });
+  scan(document.body);
+})();
