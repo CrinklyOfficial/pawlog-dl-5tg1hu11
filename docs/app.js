@@ -18,6 +18,72 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
+const APP_VERSION = '1.0.40';
+const CHANGELOG = [
+  ['1.0.40', 'What\'s New and a steadier reply box', [
+    ['star', 'What\'s New', 'Every update now opens with a summary of what changed, plus a full version history.'],
+    ['paw', 'Always up to date', 'The web app checks for a newer version when it opens and refreshes itself.'],
+    ['message', 'Simpler reply box', 'The reply field is no longer part of a form, so iOS has less to attach to the keyboard.']]],
+  ['1.0.39', 'Replies polish', [
+    ['message', 'Replies', 'Bigger header, a soft panel behind the messages, and a "Delete?" confirmation on the trash icon.'],
+    ['check-square', 'Keyboard', 'The replies sheet now fits above the keyboard instead of shifting the page.']]],
+  ['1.0.38', 'Replies, nav order and a new More', [
+    ['note', 'Notes', 'Tap a note to see its replies, double-tap to edit. Replies open full height on a spring.'],
+    ['settings', 'Nav bar order', 'Reorder the bottom bar in Settings. The first four pages sit in the bar, the rest in More.'],
+    ['check-square', 'Tasks', 'To-do is now Tasks, with a Completed divider between open and done.'],
+    ['home', 'More', 'Even padding, your profile and settings at the top, a bigger More button, and paw-print decals that follow your accent color.']]],
+  ['1.0.37', 'New Home and Customize', [
+    ['home', 'New Home', 'A compact photo card, a stats strip and a three-column Quick log.'],
+    ['settings', 'Customize', 'Pick an accent color, an app color, liquid glass on or off, and one of three nav bar styles.'],
+    ['message', 'Note replies', 'Reply to a note in a message-style thread.'],
+    ['sun', 'Header', 'Profile and settings show on Home only, and the nav bar is taller.']]],
+  ['1.0.36', 'Phone redesign', [
+    ['sun', 'Phone look', 'Warm graphite surfaces with one amber accent, and a clearer glass tab bar.'],
+    ['note', 'Notes', 'Entries with a note now say "See note", and the hold-to-change-time tip is gone.']]],
+  ['1.0.35', 'Desktop redesign', [
+    ['home', 'Desktop', 'A flat, quiet layout with a warm graphite palette and a single amber accent.']]],
+  ['1.0.34', 'More menu and header', [
+    ['settings', 'More', 'Docked to the bottom edge, with a settings gear next to your name in the header.'],
+    ['paw', 'Recent activity', 'Hold an entry to change its time.']]],
+  ['1.0.33', 'Change times anytime', [
+    ['sun', 'Quick log', 'Change the time of any entry after you log it, and a liquid glass nav bar.']]],
+  ['1.0.32', 'Cleaner pages', [
+    ['trash', 'Deleting', 'Deleted notes are removed from the cloud, with a short deleting animation.'],
+    ['note', 'Notes', 'Select several notes to delete, and today\'s notes stand out.'],
+    ['paw', 'Daily log', 'Shows today only, and ages read in months, weeks and days.']]],
+  ['1.0.30', 'Galaxy Z Fold', [
+    ['home', 'Fold layouts', 'Layouts for both the inner and cover screens.']]],
+];
+const markSeen = () => { try { localStorage.setItem('pawlogSeen', APP_VERSION); } catch { /* storage unavailable */ } };
+function openWhatsNew() {
+  const [v, title, items] = CHANGELOG[0];
+  $('#modal').innerHTML = `<div class="sheet whatsnew" role="dialog" aria-modal="true" aria-label="What's New">
+    <div class="wn-scroll"><div class="wn-head"><img src="assets/icon.png" alt=""><h2>What's New</h2><p>Update ${v}</p></div>
+    <div class="wn-list">${items.map(([i, t, d]) => `<div class="wn-item"><span class="wn-ic">${ic(i)}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('')}</div>
+    <h3 class="wn-hist">Version history</h3>
+    ${CHANGELOG.slice(1).map(([v2, t2, it2]) => `<details class="wn-ver"><summary><b>${v2}</b><span>${esc(t2)}</span></summary>${it2.map(([i, t, d]) => `<div class="wn-item sm"><span class="wn-ic">${ic(i)}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('')}</details>`).join('')}</div>
+    <div class="wn-foot"><button type="button" class="btn primary" data-act="whats-close">Continue</button></div>
+  </div>`;
+  $('#modal').hidden = false;
+}
+// After an update (a new version since the last launch), show What's New once the app is ready.
+function whatsNewCheck() {
+  let seen = null; try { seen = localStorage.getItem('pawlogSeen'); } catch { /* ignore */ }
+  if (seen === APP_VERSION) return;
+  let n = 0;
+  const t = setInterval(() => {
+    if (++n > 40) return clearInterval(t);
+    const gate = $('#gate');
+    if ((gate && !gate.hidden) || document.querySelector('.onb') || !$('#modal').hidden || !pets().length) return;
+    clearInterval(t); openWhatsNew(); markSeen();
+  }, 800);
+}
+// The web app is cached by the browser: if a newer version exists, reload once onto an uncached URL.
+if (__pawWeb) {
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
+    if (j && j.version && j.version !== APP_VERSION && sessionStorage.getItem('pawlogReload') !== j.version) { sessionStorage.setItem('pawlogReload', j.version); location.replace(location.pathname + '?v=' + j.version); }
+  }).catch(() => { /* offline: keep going */ });
+}
 const ACCENTS = [['Amber', '#e8b35f'], ['Coral', '#ff7a6b'], ['Rose', '#f472b6'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3dd6c0'], ['Green', '#5fd38d'], ['Cream', '#efe9de']];
 const PALETTES = { graphite: ['Graphite', '#0f0e0d', '#161514', '#1c1b19', '#262421', '#100f0e'], black: ['Black', '#000000', '#0a0a0a', '#151515', '#202020', '#050505'], midnight: ['Midnight', '#0b0e14', '#10141c', '#171c26', '#212836', '#0b0e14'], forest: ['Forest', '#0b100d', '#101612', '#161e19', '#202a24', '#0b100d'], plum: ['Plum', '#100c14', '#150f1a', '#1d1624', '#281e31', '#100c14'] };
 const NAVS = [['float', 'Floating', 'Icons only'], ['labels', 'Labeled', 'Icons and names'], ['dock', 'Docked', 'Edge to edge']];
@@ -510,7 +576,7 @@ function threadHtml(id) {
   return `<div class="row between"><h2>Replies</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
     <div class="orig"><b>${esc(n.title || 'Note')}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<span class="mt">${fmtDate(n.date)}</span></div>
     <div class="msgs">${reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>'}</div>
-    <form class="composer" id="replyform" data-note="${id}"><div class="cinput" role="textbox" aria-label="Reply" aria-multiline="true" data-ph="Reply" enterkeyhint="send" spellcheck="true"></div><button class="send" aria-label="Send">${ic('send')}</button></form>`;
+    <div class="composer" id="replyform" data-note="${id}"><div class="cinput" role="textbox" aria-label="Reply" aria-multiline="true" data-ph="Reply" enterkeyhint="send" spellcheck="true"></div><button type="button" class="send" data-act="reply-send" aria-label="Send">${ic('send')}</button></div>`;
 }
 function openThread(id) {
   if (!get('vetNote', id)) return;
@@ -523,7 +589,7 @@ function openThread(id) {
 function setupComposer() {
   const c = $('#modal .cinput'); if (!c) return;
   c.contentEditable = 'plaintext-only'; if (c.contentEditable !== 'plaintext-only') c.contentEditable = 'true';
-  c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); c.closest('form').requestSubmit(); } });
+  c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(c.closest('#replyform')); } });
 }
 // Keep the replies sheet inside the part of the screen the keyboard leaves visible.
 function fitThread() {
@@ -533,14 +599,13 @@ function fitThread() {
   m.classList.toggle('kb', innerHeight - v.height > 120);
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fitThread); visualViewport.addEventListener('scroll', fitThread); }
-document.addEventListener('submit', async (e) => {
-  const f = e.target.closest && e.target.closest('#replyform'); if (!f) return;
-  e.preventDefault();
+async function sendReply(f) {
+  if (!f) return;
   const text = (f.querySelector('.cinput').innerText || '').trim(), id = f.dataset.note; if (!text) return;
   await save('vetNote', { kind: 'reply', parent: id, text, by: (cloud.user && cloud.user.id) || '', date: today(), at: new Date().toISOString() });
   const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; setupComposer(); s.querySelector('.cinput').focus(); }
   render();
-});
+}
 
 function openNoteEdit(id) {
   const n = id ? get('vetNote', id) : { date: today(), time: '', title: '', text: '' };
@@ -1294,7 +1359,7 @@ function bindSheets() {
     if (!sh || !sh.classList.contains('sheet') || sh._init || ov.hidden || !isPhone() || calm()) return;
     sh._init = true; sh.style.animation = 'none';
     sheetFx.setY(sh, sh.offsetHeight || innerHeight);
-    sheetFx.to(sh, 0, 0, null, sh.classList.contains('more') || sh.classList.contains('thread') ? { response: 0.52, damping: 0.62 } : undefined);
+    sheetFx.to(sh, 0, 0, null, sh.classList.contains('more') || sh.classList.contains('thread') || sh.classList.contains('whatsnew') ? { response: 0.52, damping: 0.62 } : undefined);
   }).observe(ov, { childList: true });
 
   let sh = null, sx = 0, sy = 0, y0 = 0, live = false, hist = [];
@@ -1683,6 +1748,8 @@ const actions = {
   'del-note': async (el, id) => { const rs = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id); await remove('vetNote', id); await Promise.all(rs.map((x) => remove('vetNote', x.id, true))); closeModal(); },
   'new-pnote': () => openNoteEdit(),
   'open-thread': (el, id) => openThread(id),
+  'reply-send': (el) => sendReply(el.closest('#replyform')),
+  'whats-close': () => { markSeen(); closeModal(); },
   'del-reply': async (el, id) => {
     if (!el.classList.contains('arm')) { // first tap asks, second tap deletes
       el.classList.add('arm'); el.innerHTML = 'Delete?';
@@ -2048,3 +2115,5 @@ function spClose(keep) {
   ['pointerup', 'pointercancel', 'scroll'].forEach((t) => document.addEventListener(t, stop, true));
   document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); });
 })();
+
+whatsNewCheck();
