@@ -18,8 +18,11 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.43';
+const APP_VERSION = '1.0.44';
 const CHANGELOG = [
+  ['1.0.44', 'Seen marks that update live', [
+    ['check', 'Seen receipts fixed', 'Replies now show Seen with the time as soon as the other person looks at them, even while you have the thread open.'],
+    ['message', 'Live replies', 'New replies appear in an open thread right away, without closing it.']]],
   ['1.0.43', 'A simpler Pawlog with a photo carousel', [
     ['image', 'Gallery carousel', 'Swipe left and right through your photos, with the title, date, age and a note under each one.'],
     ['box', 'Storage', 'Settings now shows how much space everything takes up, by type, and how much is left.'],
@@ -610,19 +613,32 @@ document.addEventListener('input', (e) => {
   if (id === 'hq') { ui.hq = t.value; homeSearchDraw(); } else if (id === 'tq') { ui.tq = t.value; const l = $('#tlist'); if (l && ui.tlist) l.innerHTML = ui.tlist(t.value); } else { ui.nq = t.value; const l = $('#nlist'); if (l && ui.nlist) l.innerHTML = ui.nlist(t.value); }
 });
 
-function threadHtml(id) {
-  const n = get('vetNote', id); if (!n) return '';
+function msgsHtml(id) {
   const reps = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const meId = cloud.user && cloud.user.id, who = (u) => { const m = cloud.members.find((x) => x.user_id === u); return m ? m.username || 'Member' : ''; };
   const shared = cloud.members.length > 1;
   const bubble = (r) => { const mine = !r.by || r.by === meId; const rd = mine && shared ? Object.entries(r.seen || {}).filter(([u]) => u !== meId).map(([, t]) => t).sort().at(-1) : '';
-    const rcpt = mine ? `<span class="rcpt${rd ? ' read' : ''}">${rd ? ic('check') + ' Read ' + fmtTs(rd) : 'Sent'}</span>` : '';
+    const rcpt = mine ? `<span class="rcpt${rd ? ' read' : ''}">${rd ? ic('check') + ' Seen ' + fmtTs(rd) : 'Sent'}</span>` : '';
     return `<div class="msg${mine ? ' mine' : ''}">${!mine && who(r.by) ? `<span class="mby">${esc(who(r.by))}</span>` : ''}<div class="mb"><p>${esc(r.text)}</p></div><span class="mt">${r.at ? fmtTs(r.at) : ''}${mine ? `<button type="button" class="mdel" aria-label="Delete reply" data-act="del-reply" data-id="${r.id}" data-note="${id}">${ic('trash')}</button>` : ''}</span>${rcpt}</div>`; };
+  return reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>';
+}
+function threadHtml(id) {
+  const n = get('vetNote', id); if (!n) return '';
   return `<div class="row between"><h2>Replies</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
     <div class="orig"><b>${esc(n.title || 'Note')}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<span class="mt">${fmtDate(n.date)}</span></div>
-    <div class="msgs">${reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>'}</div>
+    <div class="msgs">${msgsHtml(id)}</div>
     <div class="composer" id="replyform" data-note="${id}"><div class="cinput" role="textbox" aria-label="Reply" aria-multiline="true" data-ph="Reply" enterkeyhint="send" spellcheck="true"></div><button type="button" class="send" data-act="reply-send" aria-label="Send">${ic('send')}</button></div>`;
 }
+// Called when the cloud delivers a change while a thread is open: show new replies and "Seen" marks without touching the reply box.
+function threadLive() {
+  const f = $('#modal:not([hidden]) #replyform'); if (!f) return;
+  const id = f.dataset.note, m = $('#modal .msgs'); if (!m || !get('vetNote', id)) return;
+  const atEnd = m.scrollHeight - m.scrollTop - m.clientHeight < 80;
+  m.innerHTML = msgsHtml(id); if (atEnd) m.scrollTop = m.scrollHeight;
+  if (!document.hidden) markRead(id);
+}
+// coming back to the app with a thread open counts as looking at it
+document.addEventListener('visibilitychange', () => { if (!document.hidden) threadLive(); });
 function openThread(id) {
   if (!get('vetNote', id)) return;
   $('#modal').innerHTML = `<div class="sheet thread" role="dialog" aria-modal="true" aria-label="Replies">${threadHtml(id)}</div>`;

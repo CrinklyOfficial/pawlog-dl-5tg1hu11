@@ -159,7 +159,7 @@ async function onRemote(p) {
   if (!r || r.household_id !== cloud.household || !S[r.kind] || dirty()[dkey(r.kind, r.id)]) return;
   if (r.deleted) { S[r.kind].delete(r.id); await invoke('db_delete', { kind: r.kind, id: r.id }); }
   else { S[r.kind].set(r.id, r.data); await invoke('db_save', { kind: r.kind, id: r.id, data: r.data }); }
-  clearTimeout(renderT); renderT = setTimeout(() => { if ($('#modal').hidden) render(); }, 200);
+  clearTimeout(renderT); renderT = setTimeout(() => { if ($('#modal').hidden) render(); else if (typeof threadLive === 'function') threadLive(); }, 200);
 }
 
 async function loadMembers() {
