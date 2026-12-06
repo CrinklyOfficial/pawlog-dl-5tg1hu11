@@ -16,6 +16,22 @@ const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad
 const dayOf = (iso) => ymd(new Date(iso));
 const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString();
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
+
+/* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
+const ACCENTS = [['Amber', '#e8b35f'], ['Coral', '#ff7a6b'], ['Rose', '#f472b6'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3dd6c0'], ['Green', '#5fd38d'], ['Cream', '#efe9de']];
+const PALETTES = { graphite: ['Graphite', '#0f0e0d', '#161514', '#1c1b19', '#262421', '#100f0e'], black: ['Black', '#000000', '#0a0a0a', '#151515', '#202020', '#050505'], midnight: ['Midnight', '#0b0e14', '#10141c', '#171c26', '#212836', '#0b0e14'], forest: ['Forest', '#0b100d', '#101612', '#161e19', '#202a24', '#0b100d'], plum: ['Plum', '#100c14', '#150f1a', '#1d1624', '#281e31', '#100c14'] };
+const NAVS = [['float', 'Floating', 'Icons only'], ['labels', 'Labeled', 'Icons and names'], ['dock', 'Docked', 'Edge to edge']];
+const themeGet = () => { let t = {}; try { t = JSON.parse(localStorage.getItem('pawlogTheme') || '{}'); } catch { /* defaults */ } return { accent: '#e8b35f', palette: 'graphite', glass: true, nav: 'float', ...t }; };
+function applyTheme() {
+  const t = themeGet(), r = document.documentElement, [, deep, bg, card, raised, side] = PALETTES[t.palette] || PALETTES.graphite;
+  const n = parseInt(t.accent.slice(1), 16), set = (k, v) => r.style.setProperty(k, v);
+  set('--deep', deep); set('--bg', bg); set('--card', card); set('--raised', raised); set('--side', side); set('--group', card);
+  set('--accent', t.accent); set('--accent-fill', t.accent); set('--accent-bg', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.14)`);
+  r.dataset.glass = t.glass ? 'on' : 'off'; r.dataset.navstyle = t.nav;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', deep);
+}
+const themeSet = (o) => { try { localStorage.setItem('pawlogTheme', JSON.stringify({ ...themeGet(), ...o })); } catch { /* storage unavailable */ } applyTheme(); };
+applyTheme();
 const FAR = '9999-12-31';
 const ageAt = (dob, day) => {
   if (!dob || day < dob) return '';
@@ -130,6 +146,8 @@ const ICON = {
   'plus-square': '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
   graduation: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1 2.7 3 6 3s6-2 6-3v-5"/>',
   cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h10.4a1 1 0 0 0 1-.8L22 7H6"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  send: '<path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   droplet: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
   circle: '<circle cx="12" cy="12" r="7"/>',
@@ -447,21 +465,48 @@ function notesView() {
   const list = all('vetNote').filter((n) => n.kind === 'note').sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
   const dayLabel = (d) => (d === t ? 'Today' : diffDays(t, d) === 1 ? 'Yesterday' : fmtDate(d));
   const days = [...new Set(list.map((n) => n.date))];
+  const reps = {}; all('vetNote').forEach((x) => { if (x.kind === 'reply') reps[x.parent] = (reps[x.parent] || 0) + 1; });
+  const anyRep = Object.keys(reps).length > 0;
   const card = (n) => {
-    const m = shared && n.by && cloud.members.find((x) => x.user_id === n.by);
+    const rc = reps[n.id] || 0, m = shared && n.by && cloud.members.find((x) => x.user_id === n.by);
     const sel = ui.noteSel;
     return `<button type="button" class="note${sel && sel.has(n.id) ? ' picked' : ''}${sel ? ' selecting' : ''}" data-act="edit-pnote" data-id="${n.id}">${sel ? `<span class="npick" aria-hidden="true">${sel.has(n.id) ? ic('check') : ''}</span>` : ''}
       <div class="row between"><b class="nt">${esc(n.title || 'Note')}</b>${n.time ? `<span class="pill">${ic('clock')} ${fmtTime(n.time)}</span>` : ''}</div>
-      ${n.text ? `<p>${esc(n.text)}</p>` : ''}${m ? `<span class="by">${esc(m.username || 'Member')}</span>` : ''}</button>`;
+      ${n.text ? `<p>${esc(n.text)}</p>` : ''}${m ? `<span class="by">${esc(m.username || 'Member')}</span>` : ''}${rc ? `<span class="nrep" role="button" tabindex="0" data-act="open-thread" data-id="${n.id}">${ic('message')}${rc} ${rc === 1 ? 'reply' : 'replies'}</span>` : ''}</button>`;
   };
   const sel = ui.noteSel;
   const bar = sel
     ? `<span class="muted">${sel.size} selected</span><span class="row"><button class="btn ghost sm" data-act="note-all">${sel.size === list.length ? 'Select none' : 'Select all'}</button><button class="btn danger sm" data-act="note-del"${sel.size ? '' : ' disabled'}>${ui.noteConfirm ? 'Tap again to delete' : 'Delete' + (sel.size ? ' (' + sel.size + ')' : '')}</button><button class="btn sm" data-act="note-select">Done</button></span>`
     : `<span class="muted">${list.length} note${list.length === 1 ? '' : 's'}</span><span class="row">${list.length ? '<button class="btn sm" data-act="note-select">Select</button>' : ''}<button class="btn primary sm" data-act="new-pnote">+ New note</button></span>`;
-  return `<div class="row between">${bar}</div>
+  return `<div class="row between">${bar}</div>${list.length && !anyRep && !sel ? '<p class="muted small nhint">Double-tap a note to reply</p>' : ''}
   ${days.length ? days.map((d) => `<h3 class="daylbl${d === t ? ' nowd' : ''}">${dayLabel(d)}</h3><div class="notes${d === t ? ' nowd' : ''}">${list.filter((n) => n.date === d).map(card).join('')}</div>`).join('')
     : `<div class="card">${blank('clipboard', 'No notes yet', `Jot down anything about ${esc(profile().name || 'your dog')}: a reminder, how the day went, or something to tell the vet.`)}</div>`}`;
 }
+
+function threadHtml(id) {
+  const n = get('vetNote', id); if (!n) return '';
+  const reps = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+  const meId = cloud.user && cloud.user.id, who = (u) => { const m = cloud.members.find((x) => x.user_id === u); return m ? m.username || 'Member' : ''; };
+  const bubble = (r) => { const mine = !r.by || r.by === meId; return `<div class="msg${mine ? ' mine' : ''}">${!mine && who(r.by) ? `<span class="mby">${esc(who(r.by))}</span>` : ''}<div class="mb"><p>${esc(r.text)}</p></div><span class="mt">${r.at ? fmtTs(r.at) : ''}${mine ? ` · <a role="button" tabindex="0" data-act="del-reply" data-id="${r.id}" data-note="${id}">Delete</a>` : ''}</span></div>`; };
+  return `<div class="row between"><h2>Replies</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
+    <div class="orig"><b>${esc(n.title || 'Note')}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<span class="mt">${fmtDate(n.date)}</span></div>
+    <div class="msgs">${reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>'}</div>
+    <form class="composer" id="replyform" data-note="${id}"><input name="text" placeholder="Reply" autocomplete="off" maxlength="500" aria-label="Reply"><button class="send" aria-label="Send">${ic('send')}</button></form>`;
+}
+function openThread(id) {
+  if (!get('vetNote', id)) return;
+  $('#modal').innerHTML = `<div class="sheet thread" role="dialog" aria-modal="true" aria-label="Replies">${threadHtml(id)}</div>`;
+  $('#modal').hidden = false;
+  const m = $('#modal .msgs'); if (m) m.scrollTop = m.scrollHeight;
+}
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest && e.target.closest('#replyform'); if (!f) return;
+  e.preventDefault();
+  const text = new FormData(f).get('text').trim(), id = f.dataset.note; if (!text) return;
+  await save('vetNote', { kind: 'reply', parent: id, text, by: (cloud.user && cloud.user.id) || '', date: today(), at: new Date().toISOString() });
+  const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; s.querySelector('input').focus(); }
+  render();
+});
 
 function openNoteEdit(id) {
   const n = id ? get('vetNote', id) : { date: today(), time: '', title: '', text: '' };
@@ -533,19 +578,14 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // lets :a
 function phoneHero(p, d) {
   const photo = p.photo ? `<img class="hbg" src="${esc(p.photo)}" alt="">` : `<div class="hbg art">${dogArt('awake')}</div>`;
   const nm = esc(p.name || 'Your dog'), bits = [p.breed && esc(p.breed), p.dob && ageText(p.dob)].filter(Boolean).join(' · ');
-  const meal = lastOf('meal'), pee = lastOf('pee');
-  const nextEv = d.upcoming[0];
-  const chips = [d.w && `${d.w.lb} lb`, d.appt && `Vet ${fmtDate(d.appt.date)}`, p.dob && `Born ${fmtDate(p.dob)}`].filter(Boolean).map((c) => `<span class="hchip">${c}</span>`).join('');
   return `<div class="phhero">${photo}<div class="hshade"></div>
-    <div class="hcol">
-    <div class="hslides" id="hslides">
-      <div class="hs"><h2>${nm}</h2><p>${bits || 'Add a breed and birthday in the profile'}</p><div class="hchips">${chips}</div></div>
-      <div class="hs"><span class="heye">Today with ${nm}</span><h2>${d.n} logged</h2><p>${d.dueDone} of ${d.dueTotal} care tasks done${meal ? ' · Last meal ' + ago(meal.ts) : ''}</p><div class="hchips">${pee ? `<span class="hchip">Last pee ${ago(pee.ts)}</span>` : ''}<span class="hchip">${statusLine() ? esc(statusLine()) : 'All calm'}</span></div></div>
-      <div class="hs"><span class="heye">Coming up</span><h2>${nextEv ? esc(nextEv.title) : 'Nothing scheduled'}</h2><p>${nextEv ? fmtDate(nextEv.date) + (nextEv.time ? ' · ' + fmtTime(nextEv.time) : '') : 'Add a vet visit or walk on the Calendar'}</p><div class="hchips"><span class="hchip">${d.shots} shot${d.shots === 1 ? '' : 's'} due soon</span></div></div>
-    </div>
-    <div class="hbtns"><button class="hplay" data-act="hero-log">${ic('paw')}<span>Quick log</span></button><button class="hcirc" data-act="hero-add" aria-label="Add a note, to-do, event or more">${ic('plus')}</button></div>
-    <div class="hdots" id="hdots"><i class="on"></i><i></i><i></i></div>
-    </div>
+    <button class="hcirc" data-act="hero-add" aria-label="Add a note, to-do, event or more">${ic('plus')}</button>
+    <div class="hcol"><h2>${nm}</h2><p>${bits || 'Add a breed and birthday in the profile'}</p></div>
+  </div>
+  <div class="hstats">
+    <button class="hstat" data-act="new-weight"><span>Weight</span><b>${d.w ? d.w.lb + ' lb' : 'Log'}</b></button>
+    <div class="hstat"><span>Next vet</span><b>${d.appt ? fmtDate(d.appt.date) : 'None'}</b></div>
+    <div class="hstat"><span>Today</span><b>${d.n} logged</b></div>
   </div>`;
 }
 
@@ -947,8 +987,16 @@ function setView() {
   const head = (title, addAct) => `<div class="sect-head"><h3>${title}</h3>${addAct ? `<button class="btn primary sm" data-act="${addAct}">+ Add</button>` : ''}</div>`;
   const row = (label, value) => `<div class="srow"><span class="label">${label}</span><span class="value">${value}</span></div>`;
   const link = (act, id, left, right) => `<div class="srow" tabindex="0" role="button" data-act="${act}" data-id="${id}">${left}<span class="muted small">${right}</span><span class="go">${ic('chev-right')}</span></div>`;
+  const th = themeGet();
   return `<div class="settings">
     ${accountHtml()}
+    <section class="navsec-wrap">${head('Customize')}<div class="group cust">
+      <div class="crow"><span class="clab">Accent color</span><div class="swatches">${ACCENTS.map(([n, h]) => `<button type="button" class="sw${th.accent === h ? ' on' : ''}" style="--c:${h}" data-act="th-accent" data-id="${h}" aria-label="${n}" aria-pressed="${th.accent === h}"></button>`).join('')}</div></div>
+      <div class="crow"><span class="clab">App color</span><div class="pals">${Object.entries(PALETTES).map(([k, v]) => `<button type="button" class="pal${th.palette === k ? ' on' : ''}" data-act="th-pal" data-id="${k}" aria-pressed="${th.palette === k}"><i style="background:${v[3]};box-shadow:inset 0 0 0 6px ${v[1]}"></i><span>${v[0]}</span></button>`).join('')}</div></div>
+      <div class="srow"><span class="value">Liquid glass<div class="sub-line">Translucent bars and sheets</div></span><button type="button" class="tswitch${th.glass ? ' on' : ''}" role="switch" aria-checked="${th.glass}" aria-label="Liquid glass" data-act="th-glass"></button></div>
+      <div class="crow navsec"><span class="clab">Navigation bar</span><div class="navopts">${NAVS.map(([k, n, d]) => `<button type="button" class="navopt${th.nav === k ? ' on' : ''}" data-act="th-nav" data-id="${k}" aria-pressed="${th.nav === k}"><span class="npv npv-${k}"><i></i><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
+      <div class="srow"><span class="value">Reset appearance</span><button type="button" class="btn sm" data-act="th-reset">Reset</button></div>
+    </div></section>
     <section>${head('Pet profile')}<div class="group">
       <div class="profile-top">${avatar(p, 'photo sm')}<div class="grow"><div class="big">${esc(p.name)}</div><div class="muted">${esc(p.breed) || 'No breed set'}</div></div><button class="btn" data-act="edit-profile">Edit profile</button></div>
       ${row('Name', esc(p.name))}${row('Breed', esc(p.breed) || '—')}${row('Birthday', fmtDate(p.dob))}${row('Age', ageText(p.dob))}
@@ -1594,10 +1642,22 @@ const actions = {
   'new-weight': openWeightModal,
   'del-weight': (el, id) => remove('weight', id),
   'new-note': openNoteModal,
-  'del-note': async (el, id) => { await remove('vetNote', id); closeModal(); },
+  'del-note': async (el, id) => { const rs = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id); await remove('vetNote', id); await Promise.all(rs.map((x) => remove('vetNote', x.id, true))); closeModal(); },
   'new-pnote': () => openNoteEdit(),
+  'open-thread': (el, id) => openThread(id),
+  'del-reply': async (el, id) => { await remove('vetNote', id, true); const s = $('#modal .sheet.thread'); if (s) s.innerHTML = threadHtml(el.dataset.note); },
+  'th-accent': (el, id) => themeSet({ accent: id }),
+  'th-pal': (el, id) => themeSet({ palette: id }),
+  'th-nav': (el, id) => themeSet({ nav: id }),
+  'th-glass': () => themeSet({ glass: !themeGet().glass }),
+  'th-reset': () => { try { localStorage.removeItem('pawlogTheme'); } catch { /* ignore */ } applyTheme(); },
   'edit-pnote': (el, id) => {
-    if (!ui.noteSel) return openNoteEdit(id);
+    if (!ui.noteSel) {
+      // one tap edits after a beat; a second tap on the same note inside that beat opens its replies
+      if (ui.noteTap && ui.noteTap.id === id) { clearTimeout(ui.noteTap.t); ui.noteTap = null; return openThread(id); }
+      ui.noteTap = { id, t: setTimeout(() => { ui.noteTap = null; openNoteEdit(id); }, 280) };
+      return;
+    }
     ui.noteConfirm = false;
     ui.noteSel.has(id) ? ui.noteSel.delete(id) : ui.noteSel.add(id);
   },
@@ -1610,7 +1670,8 @@ const actions = {
   'note-del': async (el) => {
     if (!ui.noteConfirm) { ui.noteConfirm = true; return; }
     const ids = [...ui.noteSel]; ui.noteSel = null; ui.noteConfirm = false;
-    await Promise.all(ids.map((id) => remove('vetNote', id)));
+    const rs = all('vetNote').filter((x) => x.kind === 'reply' && ids.includes(x.parent));
+    await Promise.all([...ids.map((id) => remove('vetNote', id)), ...rs.map((x) => remove('vetNote', x.id, true))]);
   },
   'new-exam': () => openExamModal(),
   'edit-exam': (el, id) => openExamModal(id),
@@ -1764,7 +1825,7 @@ function searchIndex() {
   const out = [], add = (group, icon, title, sub, o, extra = '') => out.push({ group, icon, title: title || 'Untitled', sub, ...o, hay: `${title} ${sub} ${extra}`.toLowerCase() });
   all('task').forEach((k) => add(k.todo ? 'To-dos' : 'Care tasks', k.todo ? 'list-check' : 'check-square', k.name, k.todo ? (k.done ? 'Done' : 'Due ' + fmtDate(k.due)) : 'Care task', { page: k.todo ? 'todo' : 'care', id: k.id }));
   all('event').forEach((e) => add('Calendar', 'calendar', e.title, fmtDate(e.date) + (e.time ? ' · ' + fmtTime(e.time) : ''), { page: 'calendar', id: e.id, date: e.date }, e.notes));
-  all('vetNote').forEach((n) => add(n.kind === 'note' ? 'Notes' : 'Health & Vet', n.kind === 'note' ? 'note' : 'plus-square', n.title || (n.kind === 'exam' ? 'Exam' : 'Note'), fmtDate(n.date), { page: n.kind === 'note' ? 'notes' : 'health', id: n.id }, `${n.text || ''} ${n.vet || ''}`));
+  all('vetNote').filter((n) => n.kind !== 'reply').forEach((n) => add(n.kind === 'note' ? 'Notes' : 'Health & Vet', n.kind === 'note' ? 'note' : 'plus-square', n.title || (n.kind === 'exam' ? 'Exam' : 'Note'), fmtDate(n.date), { page: n.kind === 'note' ? 'notes' : 'health', id: n.id }, `${n.text || ''} ${n.vet || ''}`));
   all('shot').forEach((s) => add('Health & Vet', 'shield', s.name + ' shot', s.next ? 'Next ' + fmtDate(s.next) : 'Vaccine', { page: 'health', id: s.id }, s.about));
   all('log').forEach((l) => { const t = typeInfo(l.type); add('Daily log', t.icon || 'notebook', t.name, `${fmtDate(dayOf(l.ts))} · ${fmtTs(l.ts)}${l.note ? ' · ' + l.note : ''}`, { page: 'log', id: l.id, day: dayOf(l.ts) }, `${l.note || ''} ${l.level || ''}`); });
   all('training').forEach((t) => add('Training', 'graduation', t.name, 'Training plan', { page: 'training', id: t.id }, t.notes));
