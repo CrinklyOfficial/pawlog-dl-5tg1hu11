@@ -18,8 +18,13 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.42';
+const APP_VERSION = '1.0.43';
 const CHANGELOG = [
+  ['1.0.43', 'A simpler Pawlog with a photo carousel', [
+    ['image', 'Gallery carousel', 'Swipe left and right through your photos, with the title, date, age and a note under each one.'],
+    ['box', 'Storage', 'Settings now shows how much space everything takes up, by type, and how much is left.'],
+    ['paw', 'One pet', 'Pawlog is now built around a single pet, so the add-pet options are gone.'],
+    ['x', 'Simpler app', 'Care Tasks, Training and Supplies have been removed. Your tasks, notes and calendar are unchanged.']]],
   ['1.0.42', 'A new calendar, read receipts and task search', [
     ['calendar', 'New calendar', 'A cleaner month view with a dot for each event, swipe left or right to change month, and a day agenda underneath.'],
     ['check', 'Read receipts', 'In a shared household, your replies show Read with the time once the other person opens the thread.'],
@@ -176,18 +181,15 @@ const BUILTIN = [
 ];
 
 const TABS = [];   // phone bottom bar (first 4 pages of the nav order); everything else lives under More
-const NAV_SECTIONS = { dashboard: 'Overview', log: 'Track', gallery: 'Memories', health: 'Health', supplies: 'Manage' };
+const NAV_SECTIONS = { dashboard: 'Overview', log: 'Track', gallery: 'Memories', health: 'Health' };
 const PAGES = [
   ['dashboard', 'home', 'Dashboard'],
   ['todo', 'list-check', 'Tasks'],
   ['calendar', 'calendar', 'Calendar'],
   ['notes', 'note', 'Notes'],
   ['log', 'notebook', 'Daily Log'],
-  ['care', 'check-square', 'Care Tasks'],
-  ['training', 'graduation', 'Training'],
   ['gallery', 'image', 'Gallery'],
   ['health', 'plus-square', 'Health & Vet'],
-  ['supplies', 'cart', 'Supplies'],
   ['settings', 'settings', 'Settings'],
 ];
 const navOrder = () => {
@@ -224,7 +226,6 @@ const RECOMMENDED = [
 const keyOf = (name) => Object.keys(SHOT_INFO).find((k) => name.toLowerCase().includes(k));
 const shotAbout = (name) => { const k = keyOf(name || ''); return k ? SHOT_INFO[k] : ''; };
 
-const SUPPLY_ICONS = ['box', 'cart', 'paw', 'utensils', 'cup', 'droplet', 'pill', 'shield', 'star', 'sun', 'moon', 'scale'];   // line icons; older supplies saved an emoji and show the box
 
 /* ---------- icons (one outline set, decorative by default) ---------- */
 const ICON = {
@@ -430,10 +431,6 @@ function eventsOn(day) {
     .sort((a, b) => (byCat ? order(a.category) - order(b.category) : 0) || evSort(a, b));
 }
 
-const taskDays = (t) => all('careLog').filter((c) => c.taskId === t.id).map((c) => dayOf(c.ts)).sort();
-const lastDone = (t) => taskDays(t).at(-1) || null;
-const doneToday = (t) => taskDays(t).includes(today());
-const nextDue = (t) => { const l = lastDone(t); return l ? addDays(l, t.everyDays) : today(); };
 
 function shotStatus(s) {
   if (!s.next) return s.given ? { text: 'Given', cls: 'ok' } : { text: 'No dates yet', cls: '' };
@@ -518,7 +515,6 @@ function eventRow(e) {
 }
 
 /* ---------- pages ---------- */
-const careTasks = () => all('task').filter((k) => !k.todo);
 const PRIO = { high: 'High', med: 'Medium', low: 'Low' };
 const PRIO_ORDER = { high: 0, med: 1, low: 2 };
 
@@ -692,7 +688,7 @@ function openTodoModal(id) {
 }
 
 /* ---------- Home: full-screen hero + reorderable blocks (phone) ---------- */
-const HOME_KEYS = ['quick', 'today', 'care', 'upcoming', 'recent', 'sofar', 'health', 'training', 'memories'];
+const HOME_KEYS = ['quick', 'today', 'upcoming', 'recent', 'sofar', 'health', 'memories'];
 function homeOrder() {
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem('pawlogHome') || '[]'); } catch { /* storage unavailable: default order */ }
@@ -798,16 +794,9 @@ function bindHomeReorder() {
 
 function dashView() {
   const p = profile(), t = today();
-  const dueTasks = careTasks().filter((k) => doneToday(k) || nextDue(k) <= t);
-  const doneN = dueTasks.filter(doneToday).length;
-  const pct = dueTasks.length ? Math.round((doneN / dueTasks.length) * 100) : 0;
   const w = weights()[0];
   const appt = all('event').filter((e) => catOf(e.category).key === 'vet' && e.date >= t).sort(evSort)[0];
   const todayLog = all('log').filter((l) => dayOf(l.ts) === t).sort((a, b) => a.ts.localeCompare(b.ts));
-  const trainToday = all('training').flatMap((tr) => {
-    const n = sessionsOn(tr.id, t).length;
-    return tr.times.map((time, i) => ({ tr, time, done: i < n }));
-  }).sort((a, b) => a.time.localeCompare(b.time));
   const upcoming = all('event').filter((e) => e.date >= t).sort(evSort).slice(0, 4);
   const shotsSoon = all('shot').filter((s) => s.next && diffDays(s.next, t) <= 30).sort((a, b) => a.next.localeCompare(b.next));
   const fact = (label, value, act) => `<div class="fact${act ? ' click' : ''}"${act ? ' tabindex="0" role="button" data-act="' + act + '" title="Log weight"' : ''}><span>${label}</span><b>${value}</b></div>`;
@@ -821,19 +810,15 @@ function dashView() {
   const ws = weights(), wDelta = ws.length > 1 ? +(ws[0].lb - ws[1].lb).toFixed(1) : null;
   const bars = ws.slice(0, 6).reverse(), wMax = Math.max(...bars.map((b) => b.lb), 1), wMin = Math.min(...bars.map((b) => b.lb), wMax);
   const shots = all('shot').sort((a, b) => (a.next || FAR).localeCompare(b.next || FAR));
-  const recentSess = all('session').sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 5);
-  const toGet = all('supply').filter((s) => !s.bought);
-  const getTotal = toGet.reduce((n, s) => n + (Number(s.price) || 0), 0);
   const v = vet();
   const recentPh = all('photo').filter((x) => x.thumb || x.img).sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)).slice(0, 8);
   const strip = recentPh.length ? `<div class="card"><div class="row between"><h2>Memories</h2><button class="link" data-nav="gallery">Gallery</button></div><div class="strip">${recentPh.map((x) => `<button class="tile-ph" data-act="view-photo" data-id="${x.id}"><img src="${x.thumb || x.img}" alt=""><span class="cap"><b>${esc(x.title || fmtDate(x.date))}</b></span></button>`).join('')}</div></div>` : '';
 
   const openTodos = all('task').filter((k) => k.todo && ((!k.done && k.due <= t) || (k.done && k.doneDay === t)));
-  const total = dueTasks.length + openTodos.length, doneAll = doneN + openTodos.filter((k) => k.done).length;
+  const total = openTodos.length, doneAll = openTodos.filter((k) => k.done).length;
   const ring = total ? doneAll / total : 1, C = 2 * Math.PI * 44;
   const next = [
     ...openTodos.filter((k) => !k.done).sort((a, b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]).map((k) => `<label class="care-item"><input type="checkbox" data-act="toggle-todo" data-id="${k.id}"><span class="care-name">${esc(k.name)}</span><span class="prio ${k.prio}">${PRIO[k.prio]}</span></label>`),
-    ...dueTasks.filter((k) => !doneToday(k)).map((k) => `<label class="care-item"><input type="checkbox" data-act="toggle-task" data-id="${k.id}"><span class="care-name">${esc(k.name)}</span><span class="muted small">Care</span></label>`),
   ].slice(0, 3);
   const todayCard = `<div class="card today">
     <div class="ringwrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="rt"/><circle cx="50" cy="50" r="44" class="rf" stroke-dasharray="${(C * ring).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div class="rtxt"><b>${total ? doneAll + '/' + total : '✓'}</b><span>done</span></div></div>
@@ -841,7 +826,7 @@ function dashView() {
       ${next.length ? next.join('') : `<p class="muted" style="margin-top:6px">${total ? 'Everything is done. Nice work' : 'Nothing is due today. Enjoy the day with ' + esc(p.name || 'your dog') + '.'}</p>`}</div></div>`;
 
   const ord = homeOrder();
-  const heroData = { w, appt, upcoming, n: todayLog.length, dueDone: doneN, dueTotal: dueTasks.length, shots: shotsSoon.length };
+  const heroData = { w, appt, upcoming, n: todayLog.length, shots: shotsSoon.length };
   return `
   ${searchBox('hq', 'Search Pawlog', ui.hq)}<div id="hres" class="hres"></div>
   ${phoneHero(p, heroData)}
@@ -867,13 +852,6 @@ function dashView() {
 
   ${hb('today', todayCard, ord)}
   <div class="cards three">
-    ${hb('care', `<div class="card">
-      <div class="row between"><h2>Today's care</h2><span class="muted small">${doneN} of ${dueTasks.length}</span></div>
-      <div class="prog"><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span class="muted small">${pct}%</span></div>
-      ${dueTasks.length ? dueTasks.map((k) => `<label class="care-item${doneToday(k) ? ' done' : ''}"><input type="checkbox" data-act="toggle-task" data-id="${k.id}" ${doneToday(k) ? 'checked' : ''}><span class="care-name">${esc(k.name)}</span><span class="muted small">${k.everyDays === 1 ? 'Daily' : 'Every ' + k.everyDays + 'd'}</span></label>`).join('') : blank('clipboard', 'All caught up', 'No care tasks are due today.')}
-      ${trainToday.length ? `<h3 class="sub">Training</h3>${trainToday.map((x) => `<div class="entry"><span class="time">${fmtTime(x.time)}</span><span class="grow">${esc(x.tr.name)}</span>${x.done ? '<span class="pill ok">Done</span>' : `<button class="btn sm" data-act="rate-session" data-id="${x.tr.id}">Rate</button>`}</div>`).join('')}` : ''}
-    </div>`, ord)}
-
     ${hb('recent', `<div class="card">
       <div class="row between"><h2>Recent activity</h2><button class="link" data-nav="log">View log</button></div>
       ${recent.length ? recent.slice(0, 10).map((l) => entryRow(l, true)).join('') : blank('bone', 'Nothing logged yet', `Tap a button above to log ${p.name}\'s day.`)}
@@ -904,12 +882,6 @@ function dashView() {
       ${v.phone ? `<div class="kv"><span>Phone</span><span>${esc(v.phone)}</span></div>` : ''}
     </div>`, ord)}
 
-    ${hb('training', `<div class="card">
-      <div class="row between"><h2>Training &amp; supplies</h2><button class="link" data-nav="training">Training</button></div>
-      ${recentSess.length ? recentSess.map((x) => { const tr = get('training', x.trainingId); return `<div class="entry" tabindex="0" role="button" data-act="view-session" data-id="${x.id}"><span class="grow">${esc(tr ? tr.name : 'Removed training')}</span><span class="muted small">${fmtDate(dayOf(x.ts))}</span><span class="stars-view">${'★'.repeat(x.stars)}<span class="off">${'★'.repeat(5 - x.stars)}</span></span></div>`; }).join('') : blank('cap', 'No sessions yet', 'Rate a session after you train.')}
-      <h3 class="sub">Supplies to get</h3>
-      ${toGet.length ? `<div class="kv"><span>${toGet.length} item${toGet.length === 1 ? '' : 's'}</span><span>${getTotal ? '≈ $' + getTotal.toFixed(2) : ''}</span></div>${toGet.slice(0, 5).map((s) => `<div class="kv"><span>${esc(s.name)}</span><span class="muted">${s.price ? '$' + Number(s.price).toFixed(2) : ''}</span></div>`).join('')}` : '<p class="empty">Nothing on the list.</p>'}
-    </div>`, ord)}
   </div>
   ${hb('memories', strip, ord)}
   </div>`;
@@ -957,22 +929,6 @@ function logView() {
     <div class="row between"><h2>Today</h2><span class="muted small">Cleared automatically each night</span></div>
     ${entries.length ? entries.map((l) => entryRow(l, true)).join('') : blank('bone', 'Nothing logged yet today')}
   </div>`;
-}
-
-function careView() {
-  const t = today();
-  const rows = careTasks().map((k) => {
-    const last = lastDone(k), next = nextDue(k), done = doneToday(k);
-    const status = done ? '<span class="pill ok">Done today ✓</span>'
-      : next < t ? `<span class="pill bad">Overdue since ${fmtDate(next)}</span>`
-      : next === t ? '<span class="pill warn">Due today</span>'
-      : `<span class="pill">Next ${fmtDate(next)}</span>`;
-    const action = k.everyDays <= 1
-      ? `<button class="btn sm${done ? ' ghost' : ''}" data-act="toggle-task" data-id="${k.id}">${done ? 'Undo' : 'Mark done'}</button>`
-      : `<button class="btn sm" data-act="task-done" data-id="${k.id}">Log done</button>`;
-    return `<div class="entry"><div class="grow"><b>${esc(k.name)}</b><div class="muted small">${k.everyDays === 1 ? 'Every day' : 'Every ' + k.everyDays + ' days'} · Last done ${last ? fmtDate(last) : 'never'}</div></div>${status}${action}<button class="btn ghost sm" data-act="edit-task" data-id="${k.id}">Edit</button></div>`;
-  }).join('');
-  return `<div class="card"><div class="row between"><h2>Care tasks</h2><button class="btn primary sm" data-act="new-task">+ New task</button></div>${rows || blank('clipboard', 'No care tasks yet', 'Add one to start a routine.')}</div>`;
 }
 
 function healthView() {
@@ -1039,84 +995,36 @@ function healthView() {
   </div>`;
 }
 
-const GUIDES = [
-  ['Sit', 'The first cue to teach and the base for most others.', ['Hold a treat at your dog\'s nose, then slowly lift it up and back over their head.', 'As their head tilts up, their bottom lowers. The moment it touches the floor, say "Yes!" and give the treat.', 'Repeat 5 to 10 times, then add the word "Sit" just before you move the treat.', 'Fade the treat out of your hand: use the same hand motion with no treat, then reward from your pocket.'], 'Reward quickly, within a second. Don\'t push their bottom down.'],
-  ['Down', 'A calm position that helps with settling.', ['Start with your dog sitting. Hold a treat at their nose.', 'Slowly lower it straight to the floor between their paws, then slide it out along the floor.', 'The moment their elbows touch the floor, say "Yes!" and reward.', 'Add the word "Down" once they follow the treat easily, then fade the lure.'], 'If they stand up, go back a step and lower the treat more slowly. Train on a soft surface.'],
-  ['Stay', 'Teaches impulse control. Build it slowly.', ['Ask for a Sit. Show your open palm and say "Stay".', 'Wait one second, say "Yes!" and reward while they are still sitting.', 'Slowly build up time first, then distance, then distractions. Only increase one at a time.', 'Always end with a release word like "Okay!" so they know when they are done.'], 'If they break the stay, you went too fast. Make it easier and try again, with no scolding.'],
-  ['Come (recall)', 'The most important safety cue. Make it the best thing ever.', ['Start in a quiet room. Say your dog\'s name and "Come!" in a happy voice, then back up.', 'When they reach you, give a great treat and lots of praise.', 'Practice on a long leash outside, gradually adding distractions.', 'Randomly reward with something extra special, like chicken.'], 'Never call your dog to scold them or end the fun. Coming to you should always feel good.'],
-  ['Place', 'Sends your dog to a mat or bed and keeps them there.', ['Put a mat or bed on the floor. Toss a treat on it. When all four paws are on, say "Yes!" and reward.', 'Repeat until they run to it. Then say "Place" as they go.', 'Reward for lying down on it, then add short stays with a release word.', 'Slowly increase distance from the mat and the time they stay.'], 'Use the same mat every time. Great for dinner time and visitors.'],
-  ['Crate training', 'Gives your dog a safe, calm den.', ['Leave the crate open with a soft bed. Toss treats inside and let them go in and out freely.', 'Feed meals in the crate so it means good things.', 'Close the door for a few seconds while they eat, then open it. Slowly lengthen the time.', 'Leave for short periods with a chew toy. Build to longer stretches.'], 'Never use the crate as punishment. Don\'t let a puppy out while they are whining, wait for a pause first.'],
-  ['Leave it', 'Stops your dog from grabbing things they should not have.', ['Hold a treat in a closed fist. Let them sniff and paw at it. Say nothing.', 'The moment they pull away, say "Yes!" and reward from your other hand, not the one they were sniffing.', 'Add the words "Leave it" just before you present the fist.', 'Progress to an open palm, then a treat on the floor under your foot, then dropped treats.'], 'The reward always comes from a different hand. Never give them the thing they were told to leave.'],
-  ['Drop it', 'Teaches your dog to let go of what is in their mouth.', ['Offer a toy to chew. Show a tasty treat close to their nose.', 'When they open their mouth and the toy drops, say "Drop it" and "Yes!", then reward.', 'Give the toy back to show that dropping is not a loss.', 'Practice with different objects, and trade up for a better treat.'], 'Don\'t chase or pull items from their mouth. It turns into a game of keep-away.'],
-  ['Loose-leash walking', 'Walks without pulling.', ['Reward your dog for being next to you with the leash slack, from inside the house first.', 'Take a step. If they stay beside you, "Yes!" and reward at your leg.', 'The moment the leash tightens, stop and stand still. Walk again when it goes slack.', 'Change direction often so they stay focused on you.'], 'Stop-and-go is boring on purpose. Pulling should never get them where they want to go.'],
-  ['Off', 'Keeps paws off furniture, counters and people.', ['When paws go up, turn away and wait. Say nothing.', 'When all four paws are on the floor, say "Yes!" and reward.', 'Add the word "Off" as they put their paws down.', 'Ask visitors to do the same, so everyone is consistent.'], 'Reward sitting on the floor. It is easier than telling them what not to do.'],
-];
-const GUIDE_GENERAL = ['Keep sessions short: 5 minutes, a few times a day.', 'Use small, soft treats and reward within a second of the right behavior.', 'Teach in a quiet room first, then add distractions slowly.', 'End on a success, and keep it fun.'];
-
-function guidesView() {
-  return `<div class="card"><h3 style="margin:0 0 6px">The basics</h3><ul class="tips">${GUIDE_GENERAL.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-  <div class="cards">${GUIDES.map(([name, blurb, steps, tip], i) => `<details class="card guide"><summary><span class="gname">${esc(name)}</span><span class="muted small">${esc(blurb)}</span></summary>
-    <ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="tip"><b>Tip:</b> ${esc(tip)}</p>
-    <button class="btn sm" data-act="train-this" data-id="${i}">Add to my training</button></details>`).join('')}</div>`;
-}
-
-function trainView() {
-  const tab = `<div class="seg"><button data-act="train-tab" data-id="mine" class="${ui.trainTab !== 'guides' ? 'on' : ''}">My training</button><button data-act="train-tab" data-id="guides" class="${ui.trainTab === 'guides' ? 'on' : ''}">How to train</button></div>`;
-  if (ui.trainTab === 'guides') return tab + guidesView();
-  return tab + trainMine();
-}
-
-function trainMine() {
-  const trs = all('training');
-  const sessions = all('session').sort((a, b) => b.ts.localeCompare(a.ts));
-  const cards = trs.map((tr) => `
-    <div class="card">
-      <div class="row between"><h3>${ic('graduation')} ${esc(tr.name)}</h3><div class="row"><button class="btn ghost sm" data-act="edit-training" data-id="${tr.id}">Edit</button><button class="btn sm" data-act="rate-session" data-id="${tr.id}">Rate session</button></div></div>
-      <div class="chips-row">${tr.times.map((x) => `<span class="pill">${ic('clock')} ${fmtTime(x)}</span>`).join('') || '<span class="muted small">No times set</span>'}</div>
-      ${tr.notes ? `<p class="muted">${esc(tr.notes)}</p>` : ''}
-    </div>`).join('');
-  const hist = sessions.map((s) => {
-    const tr = get('training', s.trainingId);
-    return `<div class="entry" tabindex="0" role="button" data-act="view-session" data-id="${s.id}"><span class="time">${fmtDate(dayOf(s.ts))}</span><span class="grow">${esc(tr ? tr.name : 'Removed training')}</span><span class="stars-view">${'★'.repeat(s.stars)}<span class="off">${'★'.repeat(5 - s.stars)}</span></span></div>`;
-  }).join('');
-  return `
-  <div class="row end"><button class="btn primary sm" data-act="new-training">+ New training</button><button class="btn ghost sm" data-act="rate-session">Rate a session</button></div>
-  <div class="cards">${cards || `<div class="card wide">${blank('cap', 'Nothing in training yet', 'Add what you are working on and when to practice it.')}</div>`}</div>
-  <div class="card" style="margin-top:16px"><h2>Past sessions</h2>${hist || blank('cap', 'No sessions yet', 'Rate one after you train.')}</div>`;
-}
-
-function supView() {
-  const list = all('supply').sort((a, b) => Number(a.bought) - Number(b.bought) || a.name.localeCompare(b.name));
-  const toGet = list.filter((s) => !s.bought);
-  const total = toGet.filter((s) => s.price).reduce((n, s) => n + Number(s.price), 0);
-  const card = (s) => `
-    <div class="card supply${s.bought ? ' got' : ''}">
-      <div class="sup-img">${s.photo ? `<img src="${s.photo}" alt="">` : `<span>${ic(ICON[s.icon] ? s.icon : 'box', 'lg')}</span>`}</div>
-      <div><b>${esc(s.name)}</b>${s.price ? ` <span class="pill">$${Number(s.price).toFixed(2)}</span>` : ''}${s.notes ? `<div class="muted small">${esc(s.notes)}</div>` : ''}</div>
-      <div class="row">${s.url ? `<button class="btn ghost sm" data-act="open-link" data-id="${s.id}">Open link</button>` : ''}<button class="btn ghost sm" data-act="toggle-bought" data-id="${s.id}">${s.bought ? 'Undo' : 'Got it'}</button><button class="x" aria-label="Remove" data-act="del-supply" data-id="${s.id}">${ic('x')}</button></div>
-    </div>`;
-  return `
-  <div class="row end"><span class="muted">${toGet.length} to get${total ? ' · about $' + total.toFixed(2) : ''}</span><button class="btn primary sm" data-act="new-supply">+ Add item</button></div>
-  ${list.length ? `<div class="cards supplies">${list.map(card).join('')}</div>` : `<div class="card">${blank('bag', 'Nothing here yet', `Add things ${esc(profile().name)} needs, with a photo or an icon.`)}</div>`}`;
-}
-
 function galView() {
   const items = all('photo').sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0));
-  const groups = new Map();
-  items.forEach((x) => { const k = x.date.slice(0, 7); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
-  const dob = profile().dob;
-  const tile = (x) => {
-    const age = ageAt(dob, x.date);
-    const cap = `<span class="cap"><b>${esc(x.title || fmtDate(x.date))}</b>${x.title ? `<small>${fmtDate(x.date)}${age ? ' · ' + age : ''}</small>` : age ? `<small>${age}</small>` : ''}</span>`;
-    return x.thumb || x.img
-      ? `<button class="tile-ph" data-act="view-photo" data-id="${x.id}"><img src="${x.thumb || x.img}" alt="${esc(x.title)}" loading="lazy">${cap}</button>`
-      : `<button class="tile-ph note" data-act="view-photo" data-id="${x.id}"><span class="memo">${esc(x.note || x.title)}</span>${cap}</button>`;
+  const dob = profile().dob, name = esc(profile().name || 'your dog');
+  const slide = (x, i) => {
+    const age = ageAt(dob, x.date), src = x.img || x.thumb;
+    const meta = [fmtDate(x.date), age].filter(Boolean).join(' · ');
+    return `<figure class="gslide" data-i="${i}">
+      ${src ? `<button type="button" class="gmedia" data-act="view-photo" data-id="${x.id}"><img src="${src}" alt="${esc(x.title || 'Memory')}" loading="${i < 2 ? 'eager' : 'lazy'}" draggable="false"></button>`
+        : `<button type="button" class="gmedia memo" data-act="view-photo" data-id="${x.id}"><span>${esc(x.note || x.title)}</span></button>`}
+      <figcaption><b>${esc(x.title || 'Memory')}</b><small>${meta}</small>${x.note && src ? `<p>${esc(x.note)}</p>` : ''}</figcaption></figure>`;
   };
   return `
-  <div class="row end"><span class="muted">${items.length} ${items.length === 1 ? 'memory' : 'memories'}</span><button class="btn primary sm" data-act="new-photo">+ Add photos</button></div>
-  ${items.length ? [...groups].map(([k, list]) => `<section class="gal-group"><div class="gal-head"><h2>${parseYmd(k + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2><span class="muted small">${list.length}</span></div><div class="gal">${list.map(tile).join('')}</div></section>`).join('')
-    : `<div class="card">${blank('camera', 'No memories yet', `Add photos and little moments from ${esc(profile().name)}'s life, like first snow or the day they came home.`)}</div>`}`;
+  <div class="row between"><span class="muted">${items.length} ${items.length === 1 ? 'memory' : 'memories'}</span><button class="btn primary sm" data-act="new-photo">+ Add photos</button></div>
+  ${items.length ? `<div class="gcarwrap"><div class="gcar" id="gcar">${items.map(slide).join('')}</div>
+    <button type="button" class="gnav prev" data-gal="-1" aria-label="Previous photo">${ic('chev-left')}</button><button type="button" class="gnav next" data-gal="1" aria-label="Next photo">${ic('chev-right')}</button>
+    <div class="gdots" id="gdots" aria-hidden="true">${items.length > 1 ? items.slice(0, 12).map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('') : ''}</div>
+    <div class="gcount muted small" id="gcount">1 of ${items.length}</div></div>`
+    : `<div class="card">${blank('camera', 'No memories yet', `Add photos and little moments from ${name}'s life, like first snow or the day they came home.`)}</div>`}`;
 }
+// Gallery carousel: arrows (desktop) and the "1 of N" counter / dots follow the swipe position
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gal]'); if (!b) return;
+  const c = $('#gcar'); if (c) c.scrollBy({ left: +b.dataset.gal * c.clientWidth, behavior: 'smooth' });
+});
+document.addEventListener('scroll', (e) => {
+  const c = e.target; if (!c || c.id !== 'gcar') return;
+  const n = c.children.length, i = Math.min(n - 1, Math.max(0, Math.round(c.scrollLeft / c.clientWidth)));
+  const ct = $('#gcount'); if (ct) ct.textContent = `${i + 1} of ${n}`;
+  const ds = $('#gdots'); if (ds) { const m = ds.children.length, k = n <= m ? i : Math.round(i / (n - 1) * (m - 1)); [...ds.children].forEach((d, j) => d.classList.toggle('on', j === k)); }
+}, true);
 
 function openPhotoModal(id) {
   const x = id ? get('photo', id) : { date: '', title: '', note: '' };
@@ -1141,6 +1049,27 @@ function openPhotoModal(id) {
     id ? `<button type="button" class="btn danger" data-act="del-photo" data-id="${id}">Delete</button>` : '');
 }
 
+
+// Storage: the size of everything saved in this Pawlog, by type. Measured from this device's synced copy (it mirrors the cloud).
+const STORAGE_LIMIT = 500 * 1024 * 1024;   // Supabase Free plan database size; change this if the project is upgraded
+const fmtBytes = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+function storageUsage() {
+  const rows = new Map(), add = (label, n) => rows.set(label, (rows.get(label) || 0) + n);
+  const size = (d) => JSON.stringify(d).length;
+  for (const kind of KINDS) for (const d of S[kind].values()) {
+    const n = size(d) + 80;   // + row overhead
+    if (kind === 'photo') add('Photos & memories', n);
+    else if (kind === 'vetNote') add(d.kind === 'reply' ? 'Note replies' : d.kind === 'note' ? 'Notes' : 'Vet reports & exams', n);
+    else if (kind === 'task') add('Tasks', n);
+    else if (kind === 'log') add('Daily log', n);
+    else if (kind === 'event' || kind === 'category') add('Calendar', n);
+    else if (kind === 'shot' || kind === 'weight' || kind === 'vet') add('Health', n);
+    else if (kind === 'profile') add('Pet profile', n);
+    else add('Other', n);
+  }
+  const list = [...rows].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n), used = list.reduce((t, r) => t + r.n, 0);
+  return { list, used };
+}
 function setView() {
   const p = profile();
   const head = (title, addAct) => `<div class="sect-head"><h3>${title}</h3>${addAct ? `<button class="btn primary sm" data-act="${addAct}">+ Add</button>` : ''}</div>`;
@@ -1164,18 +1093,21 @@ function setView() {
     <section>${head('Calendar categories', 'new-cat')}<div class="group">
       ${cats().map((c) => link('edit-cat', c.id, `<span class="dot" style="background:${c.color}"></span><span class="value">${esc(c.name)}</span>`, '')).join('')}
     </div></section>
-    <section>${head('Care tasks', 'new-task')}<div class="group">
-      ${careTasks().map((k) => link('edit-task', k.id, `<span class="value">${esc(k.name)}</span>`, k.everyDays === 1 ? 'Every day' : `Every ${k.everyDays} days`)).join('')}
-    </div></section>
     <section>${head('Daily log trackers', 'new-tracker')}<div class="group">
       ${all('trackType').map((t) => `<div class="srow"><span class="value">${esc(t.name)}${t.freq || t.notes ? `<div class="sub-line">${esc([t.freq, t.notes].filter(Boolean).join(' · '))}</div>` : ''}</span><button class="x" aria-label="Remove" data-act="del-type" data-id="${t.id}">${ic('x')}</button></div>`).join('') || '<div class="srow muted">No custom trackers yet. Pee, poop, meal, water, nap, activity and medication are built in.</div>'}
     </div></section>
     <section><div class="group"><div class="srow"><span class="value">Home layout<div class="sub-line">Press and hold a card on Home to move it.</div></span><button class="btn sm" data-act="reset-home">Reset</button></div></div></section>
+    <section>${head('Storage')}<div class="group stor">${(() => {
+      const { list, used } = storageUsage(), left = Math.max(0, STORAGE_LIMIT - used), mx = Math.max(1, ...list.map((r) => r.n));
+      return `<div class="stot"><div class="sbig">${fmtBytes(used)}<span> used of ${fmtBytes(STORAGE_LIMIT)}</span></div><div class="sbar"><i style="width:${Math.max(1, Math.min(100, used / STORAGE_LIMIT * 100)).toFixed(1)}%"></i></div><div class="muted small">${fmtBytes(left)} left on the Free plan</div></div>
+      ${list.map((r) => `<div class="srow sline"><span class="value">${r.label}</span><span class="muted small">${fmtBytes(r.n)}</span><div class="sbar sm"><i style="width:${(r.n / mx * 100).toFixed(1)}%"></i></div></div>`).join('')}
+      <p class="note" style="margin:10px 0 0">Measured from the data saved on this device, which mirrors your cloud storage. The ${fmtBytes(STORAGE_LIMIT)} limit is the Supabase Free plan.</p>`;
+    })()}</div></section>
     <p class="note">Your data is stored securely in the cloud and cached on this device so Pawlog works offline.</p>
   </div>`;
 }
 
-const VIEWS = { notes: notesView, gallery: galView, todo: todoView, dashboard: dashView, calendar: calView, log: logView, care: careView, health: healthView, training: trainView, supplies: supView, settings: setView };
+const VIEWS = { notes: notesView, gallery: galView, todo: todoView, dashboard: dashView, calendar: calView, log: logView, health: healthView, settings: setView };
 
 /* ---------- liquid-glass tab bar (phone) ---------- */
 // The bar is built once. The glass "lens" is moved by a spring (see spring()) so it always starts from where it is now,
@@ -1315,8 +1247,8 @@ function render() {
   $('#nav').innerHTML = PAGES.filter(([id]) => id !== 'settings').map(([id, icon, label]) => `${NAV_SECTIONS[id] ? `<div class="navlbl">${NAV_SECTIONS[id]}</div>` : ''}<button data-nav="${id}" title="${label}" class="${id === ui.page ? 'on' : ''}" >${ic(icon)}<span class="lbl">${label}</span></button>`).join('');
   renderDock();
   const pr = profile();
-  const menu = ui.petMenu ? `<div class="menu" role="menu">${pets().map((x) => `<button class="mi" role="menuitem" data-act="pick-pet" data-id="${x.id}">${avatar(x, 'ava sm')}<span class="grow">${esc(x.name)}</span>${x.id === ui.petId ? ic('check') : ''}</button>`).join('')}<hr><button class="mi" role="menuitem" data-act="new-pet">${ic('plus')}<span class="grow">Add a pet…</span></button></div>` : '';
-  $('#brand').innerHTML = `<div class="brandwrap"><button class="brandbtn" data-act="pet-menu" aria-haspopup="menu" aria-expanded="${ui.petMenu}"><img class="ava app" src="assets/icon.png" alt=""><span class="lbl bname"><b>Pawlog</b><small>${esc(pr.name || '')}</small></span><span class="lbl chev">${ic('chev-down')}</span></button>${menu}</div>`;
+  const menu = '';
+  $('#brand').innerHTML = `<div class="brandwrap"><button class="brandbtn"><img class="ava app" src="assets/icon.png" alt=""><span class="lbl bname"><b>Pawlog</b><small>${esc(pr.name || '')}</small></span></button>${menu}</div>`;
   document.body.dataset.page = ui.page;
   if (tb.page !== ui.page) { tb.page = ui.page; tabMini(false); tb.y = 0; }
   const [, , label] = PAGES.find((x) => x[0] === ui.page);
@@ -1362,8 +1294,6 @@ function openMore() {
     <div class="row between"><h2>More</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
     <div class="mme"><button type="button" class="mwho" data-nav="settings">${me_ava}<span>${esc(nm)}</span></button><button type="button" class="mset" data-nav="settings" aria-label="Settings">${ic('settings')}</button></div>
     <div class="mgrid">${rest.map(([id, icon, label]) => `<button data-nav="${id}" class="${id === ui.page ? 'on' : ''}"><span class="mico">${ic(icon)}</span><span>${label}</span></button>`).join('')}</div>
-    <div class="mlbl">Pets</div>
-    <div class="mpets">${pr.map((x) => `<button type="button" data-act="more-pet" data-id="${x.id}" class="${x.id === ui.petId ? 'on' : ''}">${avatar(x, 'ava sm')}<span>${esc(x.name)}</span></button>`).join('')}<button type="button" data-act="new-pet">${ic('plus')}<span>Add pet</span></button></div>
   </div>`;
   $('#modal').hidden = false;
   renderDock();
@@ -1522,27 +1452,6 @@ function openTrackerModal() {
     });
 }
 
-function openTaskModal(id) {
-  const k = id ? get('task', id) : { everyDays: 1 };
-  openModal(id ? 'Edit care task' : 'New care task',
-    field('Name', `<input name="name" required value="${esc(k.name || '')}" placeholder="e.g. Nail trim">`) +
-    field('How often (days)', `<input name="every" type="number" min="1" required value="${k.everyDays}">`) +
-    `<p class="muted small">1 = every day, 7 = weekly, 30 = monthly.</p>`,
-    async (f) => {
-      const name = f.get('name').trim();
-      if (!name) throw new Error('Give it a name');
-      await save('task', { ...k, name, everyDays: Math.max(1, parseInt(f.get('every'), 10) || 1) });
-    }, 'Save',
-    id && !k.base ? `<button type="button" class="btn danger" data-act="del-task" data-id="${id}">Delete</button>` : '');
-}
-
-function openDoneModal(id) {
-  const k = get('task', id);
-  openModal(`Log: ${esc(k.name)}`,
-    field('Date it was done', `<input type="date" name="day" required value="${today()}">`),
-    async (f) => save('careLog', { taskId: id, ts: stamp(f.get('day'), '12:00') }));
-}
-
 function openEventModal(ev, day) {
   const e = ev || { date: day, time: '', title: '', category: cats()[0]?.id, notes: '' };
   openModal(ev ? 'Edit event' : 'New event',
@@ -1586,7 +1495,6 @@ function openProfileModal(isNew) {
       await save('profile', { ...p, id, order: p.order || Date.now(), name: f.get('name').trim(), breed: f.get('breed').trim(), dob: f.get('dob'), photo });
       if (isNew) {
         await save('vet', { id, name: '', phone: '', address: '' });
-        for (const [name, everyDays] of [['Brushing', 1], ['Vitamins', 1], ['Grooming', 30]]) await save('task', { name, everyDays, base: true, pet: id });
         setPet(id);
       }
     }, 'Save', isNew && !pets().length ? `<button type="button" class="btn ghost" data-act="join-hh">Join a shared Pawlog instead</button>` : !isNew && pets().length > 1 ? `<button type="button" class="btn danger" data-act="del-pet" data-id="${p.id}">Remove pet</button>` : '');
@@ -1697,68 +1605,6 @@ function openNoteModal() {
     });
 }
 
-function openTrainingModal(id, preset = '') {
-  const tr = id ? get('training', id) : { name: preset, times: [], notes: '' };
-  openModal(id ? 'Edit training' : 'New training',
-    field('What are you working on?', `<input name="name" required value="${esc(tr.name)}" placeholder="e.g. Sit, Leave it, Recall">`) +
-    field('Times to practice (comma separated)', `<input name="times" value="${tr.times.map(fmtTime).join(', ')}" placeholder="9:00 AM, 4:30 PM">`) +
-    field('Notes (optional)', `<textarea name="notes" rows="2">${esc(tr.notes)}</textarea>`),
-    async (f) => {
-      const name = f.get('name').trim();
-      if (!name) throw new Error('Name the training');
-      await save('training', { ...tr, name, times: parseTimes(f.get('times')), notes: f.get('notes').trim() });
-    }, 'Save',
-    id ? `<button type="button" class="btn danger" data-act="del-training" data-id="${id}">Delete</button>` : '');
-}
-
-function openSessionModal(trainingId) {
-  const trs = all('training');
-  if (!trs.length) throw new Error('Add a training on the Training page first');
-  openModal('Rate a session',
-    field('Training', `<select name="trainingId">${trs.map((t) => `<option value="${t.id}" ${t.id === trainingId ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`) +
-    field('Date', `<input type="date" name="day" required value="${today()}">`) +
-    field('Time', `<input type="time" name="time" required value="${nowTime()}">`) +
-    `<div class="f"><span>How did it go?</span><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="star" data-v="${n}">★</button>`).join('')}</div><input type="hidden" name="stars" value="0"></div>` +
-    field('Notes', `<textarea name="notes" rows="3" placeholder="What went well, what to work on next"></textarea>`),
-    async (f) => {
-      const stars = +f.get('stars');
-      if (!stars) throw new Error('Pick a star rating first');
-      await save('session', { trainingId: f.get('trainingId'), ts: stamp(f.get('day'), f.get('time')), stars, notes: f.get('notes').trim() });
-    }, 'Save session');
-}
-
-function viewSession(id) {
-  const s = get('session', id), tr = get('training', s.trainingId);
-  openModal(esc(tr ? tr.name : 'Session'),
-    `<p class="muted">${fmtDate(dayOf(s.ts))} at ${fmtTs(s.ts)}</p>
-     <div class="big-stars">${'★'.repeat(s.stars)}${'☆'.repeat(5 - s.stars)}</div>
-     <p style="white-space:pre-wrap">${esc(s.notes) || '<span class="muted">No notes.</span>'}</p>`,
-    null, 'Close',
-    `<button type="button" class="btn danger" data-act="del-session" data-id="${id}">Delete</button>`);
-}
-
-function openSupplyModal() {
-  openModal('Add to supplies',
-    field('What is it?', `<input name="name" required placeholder="e.g. Snuffle mat">`) +
-    field('Price (optional)', `<input name="price" type="number" step="0.01" min="0">`) +
-    field('Link to the product (optional)', `<input name="url" inputmode="url" placeholder="https://…">`) +
-    field('Notes (optional)', `<input name="notes">`) +
-    `<div class="f"><span>Pick an icon</span><div class="icons">${SUPPLY_ICONS.map((n, i) => `<label><input type="radio" name="icon" value="${n}" ${i === 0 ? 'checked' : ''}><span>${ic(n)}</span></label>`).join('')}</div></div>` +
-    field('Or upload a photo (replaces the icon)', `<input type="file" name="photo" accept="image/*">`),
-    async (f) => {
-      const name = f.get('name').trim();
-      if (!name) throw new Error('Name the item');
-      const file = f.get('photo');
-      const photo = file && file.size ? await readImage(file, 500) : null;
-      let url = f.get('url').trim();
-      if (url) {
-        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-        try { if (!/^https?:$/.test(new URL(url).protocol)) throw 0; } catch { throw new Error('That link doesn\'t look right.'); }
-      }
-      await save('supply', { url, name, price: f.get('price') ? +f.get('price') : null, notes: f.get('notes').trim(), icon: f.get('icon'), photo, bought: false });
-    }, 'Add');
-}
-
 /* ---------- actions (clicks) ---------- */
 const actions = {
   ...cloudActions,
@@ -1768,13 +1614,6 @@ const actions = {
   'del-log': (el, id) => remove('log', id),
   'new-tracker': openTrackerModal,
   'del-type': (el, id) => remove('trackType', id),
-  'toggle-task': async (el, id) => {
-    const k = get('task', id);
-    const want = el.type === 'checkbox' ? el.checked : !doneToday(k);
-    if (want) return save('careLog', { taskId: id, ts: new Date().toISOString() });
-    for (const c of all('careLog').filter((c) => c.taskId === id && dayOf(c.ts) === today())) await remove('careLog', c.id);
-  },
-  'task-done': (el, id) => openDoneModal(id),
   'edit-say': openSayModal,
   'reset-say': async () => { await save('profile', { ...profile(), say: '' }); closeModal(); },
   'clear-done': () => {
@@ -1787,9 +1626,6 @@ const actions = {
   'edit-todo': (el, id) => openTodoModal(id),
   'del-todo': async (el, id) => { await remove('task', id); closeModal(); },
   'toggle-todo': (el, id) => { const k = get('task', id); return save('task', { ...k, done: el.checked, doneDay: el.checked ? today() : '' }); },
-  'new-task': () => openTaskModal(),
-  'edit-task': (el, id) => openTaskModal(id),
-  'del-task': async (el, id) => { await remove('task', id); closeModal(); },
   'cal-month': (el) => { const m = ui.calMonth; ui.calMonth = new Date(m.getFullYear(), m.getMonth() + +el.dataset.v, 1); },
   'cal-today': () => { const n = new Date(); ui.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); ui.selDay = today(); },
   'sel-day': (el, id) => { ui.selDay = id; const d = parseYmd(id); ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); },
@@ -1856,18 +1692,6 @@ const actions = {
   'new-report': openReportModal,
   'view-report': (el, id) => viewReport(id),
   'del-report': (el, id) => openModal('Delete report?', `<p class="muted">${esc(get('vetNote', id).title)} will be deleted for everyone in this Pawlog.</p>`, () => remove('vetNote', id), 'Delete'),
-  'new-training': () => openTrainingModal(),
-  'train-tab': (el, id) => { ui.trainTab = id; },
-  'train-this': (el, id) => openTrainingModal(null, GUIDES[+id][0].replace(/ \(.*\)| training/, '')),
-  'edit-training': (el, id) => openTrainingModal(id),
-  'del-training': async (el, id) => { await remove('training', id); closeModal(); },
-  'rate-session': (el, id) => openSessionModal(id),
-  'view-session': (el, id) => viewSession(id),
-  'del-session': async (el, id) => { await remove('session', id); closeModal(); },
-  'new-supply': openSupplyModal,
-  'open-link': (el, id) => { const u = get('supply', id).url; const o = window.__TAURI__ && window.__TAURI__.opener; return o ? o.openUrl(u) : window.open(u, '_blank', 'noopener'); },
-  'toggle-bought': async (el, id) => { const s = get('supply', id); await save('supply', { ...s, bought: !s.bought }); },
-  'del-supply': (el, id) => remove('supply', id),
   'edit-profile': () => openProfileModal(false),
   'hero-add': openAdd,
   'toast-change': () => { const t = $('#toast'); const f = t && t._change; if (t) t.classList.remove('show'); if (f) f(); },
@@ -1958,7 +1782,7 @@ setInterval(() => { const h = $('#heroart'); if (h) h.innerHTML = heroArt(); }, 
 /* ---------- first-run tour: custom illustrations of the most useful parts ---------- */
 const ONB_PAL = '--a:#6244e0;--l:#ece8f8;--m:#cfe8d8;--s:#d5e4f5;--p:#f6d9b8;--d:#27183d';
 const ONB = [
-  { t: 'Welcome to Pawlog', d: 'One calm place for everything your dog needs: meals, walks, vet visits, training and memories.',
+  { t: 'Welcome to Pawlog', d: 'One calm place for everything your dog needs: meals, walks, vet visits and memories.',
     art: `<svg viewBox="0 0 320 220" role="img" aria-label="A happy puppy surrounded by hearts and paw prints"><circle cx="160" cy="112" r="92" fill="var(--l)"/><circle cx="160" cy="112" r="64" fill="#fff"/><g class="fl"><path d="M58 60c-8-12-26 0-14 14l14 12 14-12c12-14-6-26-14-14z" fill="#f08aa0"/><path d="M268 150c-6-9-19 0-10 10l10 9 10-9c9-10-4-19-10-10z" fill="#f08aa0"/></g><g fill="var(--a)" opacity=".85"><ellipse cx="262" cy="64" rx="7" ry="9"/><circle cx="249" cy="52" r="4.5"/><circle cx="262" cy="46" r="4.5"/><circle cx="275" cy="52" r="4.5"/></g><g fill="#e0b070"><ellipse cx="52" cy="168" rx="7" ry="9"/><circle cx="39" cy="156" r="4.5"/><circle cx="52" cy="150" r="4.5"/><circle cx="65" cy="156" r="4.5"/></g><g transform="translate(160 112)"><ellipse cx="-36" cy="-6" rx="17" ry="30" fill="#c8945a" transform="rotate(14 -36 -6)"/><ellipse cx="36" cy="-6" rx="17" ry="30" fill="#c8945a" transform="rotate(-14 36 -6)"/><circle cx="0" cy="0" r="38" fill="#e0b070"/><ellipse cx="0" cy="14" rx="22" ry="17" fill="#f8e8cf"/><circle cx="-14" cy="-6" r="5" fill="var(--d)"/><circle cx="14" cy="-6" r="5" fill="var(--d)"/><ellipse cx="0" cy="6" rx="7" ry="5" fill="var(--d)"/><path d="M-8 18q8 8 16 0" fill="none" stroke="var(--d)" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="0" cy="26" rx="5" ry="4" fill="#f08aa0"/></g></svg>` },
   { t: 'Your day at a glance', d: 'The Today ring and to-do list show what is done and what is left. Set priorities, pick a day, and see who added each task.',
     art: `<svg viewBox="0 0 320 220" role="img" aria-label="A progress ring beside a checklist"><rect x="22" y="34" width="276" height="160" rx="22" fill="#fff" stroke="var(--l)" stroke-width="2"/><circle cx="92" cy="114" r="40" fill="none" stroke="var(--l)" stroke-width="12"/><circle class="ring" cx="92" cy="114" r="40" fill="none" stroke="var(--a)" stroke-width="12" stroke-linecap="round" stroke-dasharray="168 252" transform="rotate(-90 92 114)"/><text x="92" y="120" text-anchor="middle" font-size="20" font-weight="700" fill="var(--d)">2/3</text><g><circle cx="170" cy="82" r="9" fill="var(--a)"/><path d="m166 82 3 3 5-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="188" y="77" width="82" height="10" rx="5" fill="var(--l)"/><circle cx="170" cy="114" r="9" fill="var(--a)"/><path d="m166 114 3 3 5-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="188" y="109" width="64" height="10" rx="5" fill="var(--l)"/><circle cx="170" cy="146" r="9" fill="none" stroke="#c9c2e6" stroke-width="2.5"/><rect x="188" y="141" width="76" height="10" rx="5" fill="var(--l)"/></g><rect x="236" y="20" width="58" height="26" rx="13" fill="#f0a35a"/><text x="265" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">High</text></svg>` },
@@ -1966,7 +1790,7 @@ const ONB = [
     art: `<svg viewBox="0 0 320 220" role="img" aria-label="Four quick-log tiles and a Logged confirmation"><g><rect x="34" y="28" width="116" height="74" rx="18" fill="var(--p)"/><path d="M72 62h40a20 20 0 0 1-40 0z" fill="#fff"/><rect x="68" y="56" width="48" height="7" rx="3.500" fill="#d99a52"/><rect x="170" y="28" width="116" height="74" rx="18" fill="var(--s)"/><path d="M228 44c10 14 16 20 16 28a16 16 0 0 1-32 0c0-8 6-14 16-28z" fill="#5b9be0"/><rect x="34" y="118" width="116" height="74" rx="18" fill="var(--m)"/><g fill="#4f9a6a"><ellipse cx="92" cy="165" rx="12" ry="9"/><circle cx="76" cy="152" r="5"/><circle cx="87" cy="146" r="5"/><circle cx="99" cy="146" r="5"/><circle cx="109" cy="152" r="5"/></g><rect x="170" y="118" width="116" height="74" rx="18" fill="var(--l)"/><path d="M212 166a20 20 0 1 0 28-18 16 16 0 0 1-28 18z" fill="var(--a)"/></g><g class="tap"><circle cx="228" cy="72" r="22" fill="none" stroke="var(--a)" stroke-width="3" opacity=".45"/><circle cx="228" cy="72" r="9" fill="var(--a)" opacity=".9"/></g><rect x="196" y="176" width="108" height="30" rx="15" fill="var(--d)"/><path d="m214 191 4 4 8-9" fill="none" stroke="#9be2b4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="260" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Logged</text></svg>` },
   { t: 'Health and vet, organised', d: 'Keep shots, exams, weight and vet reports together, including PDF previews, so nothing is lost before the next visit.',
     art: `<svg viewBox="0 0 320 220" role="img" aria-label="A shield with a cross, a vaccine card and a weight chart"><rect x="22" y="48" width="104" height="132" rx="14" fill="#fff" stroke="var(--l)" stroke-width="2"/><rect x="36" y="64" width="46" height="9" rx="4.500" fill="var(--a)"/><g fill="var(--l)"><rect x="36" y="88" width="74" height="8" rx="4"/><rect x="36" y="108" width="74" height="8" rx="4"/><rect x="36" y="128" width="74" height="8" rx="4"/></g><g fill="none" stroke="#4f9a6a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m96 86 3 3 6-7"/><path d="m96 106 3 3 6-7"/></g><path d="M160 30l40 14v44c0 28-18 48-40 58-22-10-40-30-40-58V44z" fill="var(--a)" transform="translate(0 6)"/><path d="M160 66v34M143 83h34" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect x="198" y="96" width="102" height="84" rx="14" fill="#fff" stroke="var(--l)" stroke-width="2"/><polyline class="ln" points="212,162 232,146 250,152 270,124 288,116" fill="none" stroke="#4f9a6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="288" cy="116" r="5" fill="#4f9a6a"/><rect x="212" y="106" width="34" height="7" rx="3.500" fill="var(--l)"/></svg>` },
-  { t: 'Training, photos and supplies', d: 'Follow step-by-step guides for sit, place, crate and leave it. Save memories in the gallery and keep a shopping list.',
+  { t: 'Photos and memories', d: 'Save photos and little moments in the gallery, with a note about each one.',
     art: `<svg viewBox="0 0 320 220" role="img" aria-label="A graduation cap, a photo frame and a shopping bag"><g><rect x="20" y="62" width="82" height="104" rx="16" fill="var(--l)"/><path d="M61 90l30 12-30 12-30-12z" fill="var(--a)"/><path d="M44 110v14c0 6 34 6 34 0v-14" fill="none" stroke="var(--a)" stroke-width="5"/><path d="M91 102v20" stroke="var(--a)" stroke-width="3" stroke-linecap="round"/><rect x="118" y="30" width="86" height="112" rx="16" fill="#fff" stroke="var(--s)" stroke-width="3"/><rect x="128" y="40" width="66" height="70" rx="10" fill="var(--s)"/><circle cx="176" cy="58" r="8" fill="#f6c453"/><path d="M128 110V90l20-20 18 20 10-10 18 20v10z" fill="#4f9a6a"/><rect x="132" y="122" width="40" height="8" rx="4" fill="var(--s)"/><rect x="220" y="70" width="82" height="100" rx="16" fill="var(--p)"/><path d="M242 98v-8a19 19 0 0 1 38 0v8" fill="none" stroke="#d99a52" stroke-width="5" stroke-linecap="round"/><g fill="#d99a52"><ellipse cx="261" cy="140" rx="11" ry="8"/><circle cx="247" cy="128" r="4.500"/><circle cx="258" cy="122" r="4.500"/><circle cx="268" cy="122" r="4.500"/><circle cx="277" cy="128" r="4.500"/></g></g></svg>` },
   { t: 'Share it with family', d: 'Invite family or a sitter into the same Pawlog. Everyone sees the same logs and tasks, kept in sync in real time.',
     art: `<svg viewBox="0 0 320 220" role="img" aria-label="Two computers kept in sync through the cloud"><path d="M118 50a26 26 0 0 1 50-8 22 22 0 0 1 38 14 18 18 0 0 1-4 36h-78a22 22 0 0 1-6-42z" fill="var(--l)" transform="translate(-4 -6)"/><path d="m146 52 8 8 16-18" fill="none" stroke="var(--a)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="112" width="118" height="74" rx="10" fill="#fff" stroke="var(--a)" stroke-width="4"/><rect x="12" y="190" width="138" height="8" rx="4" fill="var(--a)"/><circle cx="81" cy="144" r="13" fill="var(--m)"/><circle cx="81" cy="140" r="5" fill="#4f9a6a"/><path d="M71 156a10 8 0 0 1 20 0z" fill="#4f9a6a"/><rect x="180" y="112" width="118" height="74" rx="10" fill="#fff" stroke="var(--a)" stroke-width="4"/><rect x="170" y="190" width="138" height="8" rx="4" fill="var(--a)"/><circle cx="239" cy="144" r="13" fill="var(--p)"/><circle cx="239" cy="140" r="5" fill="#d99a52"/><path d="M229 156a10 8 0 0 1 20 0z" fill="#d99a52"/><g class="dash" fill="none" stroke="var(--a)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"><path d="M104 100c6-12 14-22 22-30"/><path d="M216 100c-6-12-14-22-22-30"/></g></svg>` },
@@ -2001,13 +1825,11 @@ boot().catch((err) => alert('Could not start Pawlog: ' + (err.message || err)));
 const Q = { open: false, sel: 0, items: [] };
 function searchIndex() {
   const out = [], add = (group, icon, title, sub, o, extra = '') => out.push({ group, icon, title: title || 'Untitled', sub, ...o, hay: `${title} ${sub} ${extra}`.toLowerCase() });
-  all('task').forEach((k) => add(k.todo ? 'Tasks' : 'Care tasks', k.todo ? 'list-check' : 'check-square', k.name, k.todo ? (k.done ? 'Done' : 'Due ' + fmtDate(k.due)) : 'Care task', { page: k.todo ? 'todo' : 'care', id: k.id }));
+  all('task').filter((k) => k.todo).forEach((k) => add('Tasks', 'list-check', k.name, k.done ? 'Done' : 'Due ' + fmtDate(k.due), { page: 'todo', id: k.id }));
   all('event').forEach((e) => add('Calendar', 'calendar', e.title, fmtDate(e.date) + (e.time ? ' · ' + fmtTime(e.time) : ''), { page: 'calendar', id: e.id, date: e.date }, e.notes));
   all('vetNote').filter((n) => n.kind !== 'reply').forEach((n) => add(n.kind === 'note' ? 'Notes' : 'Health & Vet', n.kind === 'note' ? 'note' : 'plus-square', n.title || (n.kind === 'exam' ? 'Exam' : 'Note'), fmtDate(n.date), { page: n.kind === 'note' ? 'notes' : 'health', id: n.id }, `${n.text || ''} ${n.vet || ''}`));
   all('shot').forEach((s) => add('Health & Vet', 'shield', s.name + ' shot', s.next ? 'Next ' + fmtDate(s.next) : 'Vaccine', { page: 'health', id: s.id }, s.about));
   all('log').forEach((l) => { const t = typeInfo(l.type); add('Daily log', t.icon || 'notebook', t.name, `${fmtDate(dayOf(l.ts))} · ${fmtTs(l.ts)}${l.note ? ' · ' + l.note : ''}`, { page: 'log', id: l.id, day: dayOf(l.ts) }, `${l.note || ''} ${l.level || ''}`); });
-  all('training').forEach((t) => add('Training', 'graduation', t.name, 'Training plan', { page: 'training', id: t.id }, t.notes));
-  all('supply').forEach((s) => add('Supplies', 'cart', s.name, s.bought ? 'Got it' : 'To get', { page: 'supplies', id: s.id }, s.notes));
   all('photo').forEach((x) => add('Memories', 'image', x.title || 'Photo', fmtDate(x.date), { page: 'gallery', id: x.id }, x.note));
   return out;
 }
@@ -2116,7 +1938,7 @@ function spDraw() {
   SP.el.querySelector('.sp-x').hidden = !q;
   if (!q) {
     const r = recents(); SP.shown = new Set(); SP.items = [];
-    body.innerHTML = r.length ? `<div class="sp-h"><b>Recent Searches</b><button type="button" class="sp-clr">Clear</button></div>${r.map((x) => `<button type="button" class="srec" data-q="${esc(x)}">${ic('clock')}<span>${esc(x)}</span></button>`).join('')}` : `<div class="sp-empty">${ic('search')}<b>Search Pawlog</b><small>Events, notes, to-dos, daily logs, shots, supplies and photos.</small></div>`;
+    body.innerHTML = r.length ? `<div class="sp-h"><b>Recent Searches</b><button type="button" class="sp-clr">Clear</button></div>${r.map((x) => `<button type="button" class="srec" data-q="${esc(x)}">${ic('clock')}<span>${esc(x)}</span></button>`).join('')}` : `<div class="sp-empty">${ic('search')}<b>Search Pawlog</b><small>Events, notes, to-dos, daily logs, shots and photos.</small></div>`;
     return;
   }
   SP.items = searchRun(q);
