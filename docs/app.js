@@ -18,12 +18,17 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.41';
+const APP_VERSION = '1.0.42';
 const CHANGELOG = [
+  ['1.0.42', 'A new calendar, read receipts and task search', [
+    ['calendar', 'New calendar', 'A cleaner month view with a dot for each event, swipe left or right to change month, and a day agenda underneath.'],
+    ['check', 'Read receipts', 'In a shared household, your replies show Read with the time once the other person opens the thread.'],
+    ['search', 'Search tasks', 'The Tasks page now has its own search box.'],
+    ['note', 'Notes spacing', 'The notes search box has more room above and below it.']]],
   ['1.0.41', 'Search, and a cleaner keyboard', [
     ['search', 'Search on Home', 'A search box under the header searches everything in the app: tasks, events, notes, logs, training, supplies and photos.'],
     ['note', 'Search in Notes', 'The Notes page has its own search that looks through note titles, text and replies.'],
-    ['message', 'Keyboard', 'On iPhone, text fields no longer show the up, down and check bar above the keyboard.']]],
+    ['message', 'Keyboard', 'Text fields were reworked to cut down the iOS keyboard bar.']]],
   ['1.0.40', 'What\'s New and a steadier reply box', [
     ['star', 'What\'s New', 'Every update now opens with a summary of what changed, plus a full version history.'],
     ['paw', 'Always up to date', 'The web app checks for a newer version when it opens and refreshes itself.'],
@@ -537,8 +542,17 @@ function todoView() {
     ['Coming up', open.filter((k) => k.due > t).sort(cmp)],
     ['Done', items.filter((k) => k.done).sort((a, b) => (b.doneDay || '').localeCompare(a.doneDay || ''))],
   ].filter(([, l]) => l.length);
-  return `<div class="row end"><span class="muted">${open.length ? open.length + ' to do' : 'All done'}</span><button class="btn primary sm" data-act="new-todo">+ New task</button></div>
-  ${groups.length ? groups.map(([h, l]) => `${h === 'Done' && groups.length > 1 ? '<div class="donesep" role="separator"><span>Completed</span></div>' : ''}<div class="card"><div class="row between"><h3 class="sub" style="margin:0">${h}</h3>${h === 'Done' ? '<button class="btn ghost sm" data-act="clear-done">Clear completed</button>' : ''}</div>${l.map(row).join('')}</div>`).join('') : `<div class="card">${blank('clipboard', 'Nothing to do', 'Add a to-do and pick when it needs to be done.')}</div>`}`;
+  const listHtml = (q) => {
+    const words = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = (k) => { const h = `${k.name} ${PRIO[k.prio]} ${fmtDate(k.due)}`.toLowerCase(); return words.every((w) => h.includes(w)); };
+    const G = words.length ? groups.map(([h, l]) => [h, l.filter(hit)]).filter(([, l]) => l.length) : groups;
+    if (words.length && !G.length) return `<p class="muted nores">No tasks match “${esc(q.trim())}”</p>`;
+    return G.length ? G.map(([h, l]) => `${h === 'Done' && G.length > 1 ? '<div class="donesep" role="separator"><span>Completed</span></div>' : ''}<div class="card"><div class="row between"><h3 class="sub" style="margin:0">${h}</h3>${h === 'Done' ? '<button class="btn ghost sm" data-act="clear-done">Clear completed</button>' : ''}</div>${l.map(row).join('')}</div>`).join('') : `<div class="card">${blank('clipboard', 'Nothing to do', 'Add a to-do and pick when it needs to be done.')}</div>`;
+  };
+  ui.tlist = listHtml;
+  return `<div class="row between"><span class="muted">${open.length ? open.length + ' to do' : 'All done'}</span><button class="btn primary sm" data-act="new-todo">+ New task</button></div>
+  ${items.length ? searchBox('tq', 'Search tasks', ui.tq) : ''}
+  <div id="tlist">${listHtml(ui.tq)}</div>`;
 }
 
 function openSayModal() {
@@ -595,16 +609,19 @@ function homeSearchDraw() {
   box.innerHTML = ui.hitems.length ? ui.hitems.map((it, k) => { const head = it.group !== last ? `<div class="sgrp">${esc(it.group)}</div>` : ''; last = it.group; return `${head}<button type="button" class="sit" data-act="hq-go" data-k="${k}"><span class="sico">${ic(it.icon)}</span><span class="stxt"><b>${hl(it.title)}</b><small>${hl(it.sub)}</small></span></button>`; }).join('') : `<p class="muted nores">Nothing found for “${esc(q)}”</p>`;
 }
 document.addEventListener('input', (e) => {
-  const t = e.target, id = t && t.id; if (id !== 'hq' && id !== 'nq') return;
+  const t = e.target, id = t && t.id; if (id !== 'hq' && id !== 'nq' && id !== 'tq') return;
   const b = t.closest('.sbox').querySelector('.sclr'); if (b) b.hidden = !t.value;
-  if (id === 'hq') { ui.hq = t.value; homeSearchDraw(); } else { ui.nq = t.value; const l = $('#nlist'); if (l && ui.nlist) l.innerHTML = ui.nlist(t.value); }
+  if (id === 'hq') { ui.hq = t.value; homeSearchDraw(); } else if (id === 'tq') { ui.tq = t.value; const l = $('#tlist'); if (l && ui.tlist) l.innerHTML = ui.tlist(t.value); } else { ui.nq = t.value; const l = $('#nlist'); if (l && ui.nlist) l.innerHTML = ui.nlist(t.value); }
 });
 
 function threadHtml(id) {
   const n = get('vetNote', id); if (!n) return '';
   const reps = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const meId = cloud.user && cloud.user.id, who = (u) => { const m = cloud.members.find((x) => x.user_id === u); return m ? m.username || 'Member' : ''; };
-  const bubble = (r) => { const mine = !r.by || r.by === meId; return `<div class="msg${mine ? ' mine' : ''}">${!mine && who(r.by) ? `<span class="mby">${esc(who(r.by))}</span>` : ''}<div class="mb"><p>${esc(r.text)}</p></div><span class="mt">${r.at ? fmtTs(r.at) : ''}${mine ? `<button type="button" class="mdel" aria-label="Delete reply" data-act="del-reply" data-id="${r.id}" data-note="${id}">${ic('trash')}</button>` : ''}</span></div>`; };
+  const shared = cloud.members.length > 1;
+  const bubble = (r) => { const mine = !r.by || r.by === meId; const rd = mine && shared ? Object.entries(r.seen || {}).filter(([u]) => u !== meId).map(([, t]) => t).sort().at(-1) : '';
+    const rcpt = mine ? `<span class="rcpt${rd ? ' read' : ''}">${rd ? ic('check') + ' Read ' + fmtTs(rd) : 'Sent'}</span>` : '';
+    return `<div class="msg${mine ? ' mine' : ''}">${!mine && who(r.by) ? `<span class="mby">${esc(who(r.by))}</span>` : ''}<div class="mb"><p>${esc(r.text)}</p></div><span class="mt">${r.at ? fmtTs(r.at) : ''}${mine ? `<button type="button" class="mdel" aria-label="Delete reply" data-act="del-reply" data-id="${r.id}" data-note="${id}">${ic('trash')}</button>` : ''}</span>${rcpt}</div>`; };
   return `<div class="row between"><h2>Replies</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
     <div class="orig"><b>${esc(n.title || 'Note')}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<span class="mt">${fmtDate(n.date)}</span></div>
     <div class="msgs">${reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>'}</div>
@@ -615,7 +632,13 @@ function openThread(id) {
   $('#modal').innerHTML = `<div class="sheet thread" role="dialog" aria-modal="true" aria-label="Replies">${threadHtml(id)}</div>`;
   $('#modal').hidden = false;
   const m = $('#modal .msgs'); if (m) m.scrollTop = m.scrollHeight;
-  fitThread(); setupComposer();
+  fitThread(); setupComposer(); markRead(id);
+}
+// Read receipts: opening a thread stamps the other people's replies as seen by me, so they can show "Read".
+async function markRead(id) {
+  const me = cloud.user && cloud.user.id; if (!me) return;
+  const now = new Date().toISOString();
+  for (const r of all('vetNote')) if (r.kind === 'reply' && r.parent === id && r.by && r.by !== me && !(r.seen && r.seen[me])) await save('vetNote', { ...r, seen: { ...(r.seen || {}), [me]: now } });
 }
 // A contenteditable (not an input) so iOS doesn't add its up / down / check bar above the keyboard.
 function setupComposer() {
@@ -635,7 +658,7 @@ async function sendReply(f) {
   if (!f) return;
   const text = (f.querySelector('.cinput').innerText || '').trim(), id = f.dataset.note; if (!text) return;
   await save('vetNote', { kind: 'reply', parent: id, text, by: (cloud.user && cloud.user.id) || '', date: today(), at: new Date().toISOString() });
-  const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; setupComposer(); s.querySelector('.cinput').focus(); }
+  const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; setupComposer(); s.querySelector('.cinput').focus(); markRead(id); }
   render();
 }
 
@@ -896,24 +919,28 @@ function calView() {
   const m = ui.calMonth, t = today();
   const offset = (new Date(m.getFullYear(), m.getMonth(), 1).getDay() + 6) % 7;
   let cells = '';
-  for (let i = 0; i < 42; i++) {
+  const weeks = Math.ceil((offset + new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()) / 7);
+  for (let i = 0; i < weeks * 7; i++) {
     const d = new Date(m.getFullYear(), m.getMonth(), 1 - offset + i), s = ymd(d), evs = eventsOn(s);
-    cells += `<div class="day${d.getMonth() !== m.getMonth() ? ' other' : ''}${s === t ? ' today' : ''}${s === ui.selDay ? ' sel' : ''}" tabindex="0" role="button" data-act="sel-day" data-id="${s}">
-      <div class="dnum">${d.getDate()}</div>${evs.slice(0, 3).map(evChip).join('')}${evs.length > 3 ? `<div class="more">+${evs.length - 3} more</div>` : ''}</div>`;
+    cells += `<div class="day${d.getMonth() !== m.getMonth() ? ' other' : ''}${s === t ? ' today' : ''}${s === ui.selDay ? ' sel' : ''}${evs.length ? ' has' : ''}" tabindex="0" role="button" data-act="sel-day" data-id="${s}" aria-label="${fmtDate(s)}${evs.length ? ', ' + evs.length + ' event' + (evs.length === 1 ? '' : 's') : ''}">
+      <div class="dnum">${d.getDate()}</div><div class="dots">${[...new Set(evs.map((e) => catOf(e.category).color))].slice(0, 3).map((c) => `<i style="background:${c}"></i>`).join('')}</div><div class="evs">${evs.slice(0, 3).map(evChip).join('')}${evs.length > 3 ? `<div class="more">+${evs.length - 3} more</div>` : ''}</div></div>`;
   }
-  const dayEvs = eventsOn(ui.selDay);
+  const dayEvs = eventsOn(ui.selDay), sd = parseYmd(ui.selDay);
+  const nextUp = all('event').filter((e) => e.date > ui.selDay).sort((a, b) => a.date.localeCompare(b.date) || evSort(a, b))[0];
   return `
-  <div class="card">
-    <div class="row between calhead">
-      <div class="row"><button class="btn ghost sm" data-act="cal-month" data-v="-1" aria-label="Previous month">${ic('chev-left')}</button><h2 class="monthlabel">${m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2><button class="btn ghost sm" data-act="cal-month" data-v="1" aria-label="Next month">${ic('chev-right')}</button></div>
-      <div class="row"><button class="btn ghost sm" data-act="cal-today">Today</button><button class="btn ghost sm" data-act="cal-sort">Sort: ${ui.calSort === 'time' ? 'Time' : 'Color'}</button><button class="btn primary sm" data-act="new-event">+ Add event</button></div>
+  <div class="card calcard">
+    <div class="calhead">
+      <button class="cnav" data-act="cal-month" data-v="-1" aria-label="Previous month">${ic('chev-left')}</button>
+      <h2 class="monthlabel">${m.toLocaleDateString(undefined, { month: 'long' })}<span>${m.getFullYear()}</span></h2>
+      <button class="cnav" data-act="cal-month" data-v="1" aria-label="Next month">${ic('chev-right')}</button>
+      <button class="btn ghost sm ctoday" data-act="cal-today">Today</button>
     </div>
-    <div class="chips-row">${cats().map((c) => `<button class="chip${ui.hiddenCats.has(c.id) ? ' off' : ''}" data-act="cat-filter" data-id="${c.id}"><i style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}</div>
     <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="dow">${d}</div>`).join('')}${cells}</div>
+    <div class="chips-row">${cats().map((c) => `<button class="chip${ui.hiddenCats.has(c.id) ? ' off' : ''}" data-act="cat-filter" data-id="${c.id}"><i style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}<button class="chip sortchip" data-act="cal-sort">Sort: ${ui.calSort === 'time' ? 'Time' : 'Color'}</button></div>
   </div>
-  <div class="card">
-    <div class="row between"><h2>${fmtDate(ui.selDay)}</h2><button class="btn primary sm" data-act="new-event">+ Add</button></div>
-    ${dayEvs.length ? dayEvs.map((e) => `<div class="entry" tabindex="0" role="button" data-act="edit-event" data-id="${e.id}"><span class="bar" style="background:${catOf(e.category).color}"></span><span class="time">${e.time ? fmtTime(e.time) : 'All day'}</span><span class="grow">${esc(e.title)}<div class="muted small">${esc(catOf(e.category).name)}${e.notes ? ' · ' + esc(e.notes) : ''}</div></span></div>`).join('') : blank('calendar', 'Nothing on this day')}
+  <div class="card dayag">
+    <div class="agh"><div><small>${sd.toLocaleDateString(undefined, { weekday: 'long' })}${ui.selDay === t ? ' · Today' : ''}</small><h2>${sd.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</h2></div><button class="btn primary sm" data-act="new-event">+ Add event</button></div>
+    ${dayEvs.length ? dayEvs.map((e) => `<div class="agrow" tabindex="0" role="button" data-act="edit-event" data-id="${e.id}"><span class="agt">${e.time ? fmtTime(e.time) : 'All day'}</span><span class="bar" style="background:${catOf(e.category).color}"></span><span class="grow"><b>${esc(e.title)}</b><small>${esc(catOf(e.category).name)}${e.notes ? ' · ' + esc(e.notes) : ''}</small></span></div>`).join('') : `<p class="agempty">Nothing on this day${nextUp ? ` · next is <button type="button" class="link" data-act="sel-day" data-id="${nextUp.date}">${fmtDate(nextUp.date)}</button>` : ''}</p>`}
   </div>`;
 }
 
@@ -1765,7 +1792,7 @@ const actions = {
   'del-task': async (el, id) => { await remove('task', id); closeModal(); },
   'cal-month': (el) => { const m = ui.calMonth; ui.calMonth = new Date(m.getFullYear(), m.getMonth() + +el.dataset.v, 1); },
   'cal-today': () => { const n = new Date(); ui.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); ui.selDay = today(); },
-  'sel-day': (el, id) => { ui.selDay = id; },
+  'sel-day': (el, id) => { ui.selDay = id; const d = parseYmd(id); ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); },
   'cat-filter': (el, id) => { ui.hiddenCats.has(id) ? ui.hiddenCats.delete(id) : ui.hiddenCats.add(id); },
   'cal-sort': () => { ui.calSort = ui.calSort === 'time' ? 'category' : 'time'; },
   'new-event': () => openEventModal(null, ui.selDay),
@@ -1785,6 +1812,7 @@ const actions = {
   'hq-go': (el) => { const it = ui.hitems && ui.hitems[+el.dataset.k]; ui.hq = ''; if (it) goHit(it); },
   'hq-clear': () => { ui.hq = ''; },
   'nq-clear': () => { ui.nq = ''; },
+  'tq-clear': () => { ui.tq = ''; },
   'reply-send': (el) => sendReply(el.closest('#replyform')),
   'whats-close': () => { markSeen(); closeModal(); },
   'del-reply': async (el, id) => {
@@ -2156,58 +2184,14 @@ function spClose(keep) {
 whatsNewCheck();
 
 
-/* ---------- iOS keyboard: no up / down / check bar ----------
-   iOS attaches that bar to real <input> and <textarea> fields and offers no way to hide it. A contenteditable element
-   never gets it, so on iOS each text field is shown as a contenteditable stand-in that mirrors into the real (hidden) field. */
-(function fieldProxies() {
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!ios && !/[?&]proxy=1/.test(location.search)) return;
-  const TYPES = new Set(['text', 'search', 'email', 'tel', 'url', 'number', '']);
-  for (const C of [HTMLInputElement, HTMLTextAreaElement]) {
-    const f = C.prototype.focus; C.prototype.focus = function (o) { return this._px ? this._px.focus(o) : f.call(this, o); };
-  }
-  const make = (el) => {
-    if (el._px || el.closest('#gate, .onb')) return;
-    const ta = el.tagName === 'TEXTAREA', type = ta ? '' : (el.getAttribute('type') || '').toLowerCase();
-    if (!ta && !TYPES.has(type)) return;
-    if (el.disabled || el.readOnly) return;
-    const proto = Object.getOwnPropertyDescriptor(ta ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value');
-    const px = document.createElement('div');
-    px.className = 'cfield' + (ta ? ' multi' : ''); px.setAttribute('role', 'textbox'); px.dataset.ph = el.placeholder || '';
-    if (ta) px.setAttribute('aria-multiline', 'true');
-    const lab = el.getAttribute('aria-label') || (el.closest('label') && el.closest('label').querySelector('span') && el.closest('label').querySelector('span').textContent); if (lab) px.setAttribute('aria-label', lab);
-    px.contentEditable = 'plaintext-only'; if (px.contentEditable !== 'plaintext-only') px.contentEditable = 'true';
-    const mode = { number: 'decimal', tel: 'tel', email: 'email', url: 'url' }[type]; if (mode) px.setAttribute('inputmode', mode);
-    px.setAttribute('enterkeyhint', ta ? 'enter' : type === 'search' ? 'search' : 'done');
-    if (type === 'email' || type === 'url' || type === 'search') px.setAttribute('autocapitalize', 'none');
-    if (ta) px.style.minHeight = ((+el.rows || 2) * 1.45 + 1.6) + 'em';
-    px.textContent = el.value;
-    if (el.required) { px.dataset.req = '1'; el.required = false; }
-    const max = el.maxLength > 0 ? el.maxLength : 0;
-    Object.defineProperty(el, 'value', { configurable: true, get() { return proto.get.call(this); }, set(v) { proto.set.call(this, v); if (px.textContent !== String(v)) px.textContent = v; } });
-    el.classList.add('cf-hide'); el.insertAdjacentElement('afterend', px); el._px = px;
-    px.addEventListener('input', () => {
-      let t = px.innerText.replace(/ /g, ' '); if (!ta) t = t.replace(/\n/g, ' ');
-      if (!t.trim()) { t = ''; if (px.textContent) px.textContent = ''; }
-      if (max && t.length > max) { t = t.slice(0, max); px.textContent = t; const r = document.createRange(); r.selectNodeContents(px); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }
-      proto.set.call(el, t); px.classList.remove('bad');
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    px.addEventListener('keydown', (e) => {
-      const k = new KeyboardEvent('keydown', { key: e.key, bubbles: true, cancelable: true });
-      el.dispatchEvent(k);
-      if (k.defaultPrevented) { e.preventDefault(); return; }
-      if (e.key === 'Enter' && !ta) { e.preventDefault(); if (el.form && el.form.requestSubmit) el.form.requestSubmit(); else px.blur(); }
-    });
-    px.addEventListener('focus', () => el.dispatchEvent(new FocusEvent('focus')));
-    px.addEventListener('blur', () => el.dispatchEvent(new FocusEvent('blur')));
-  };
-  const scan = (root) => { if (root.nodeType !== 1) return; if (root.matches && root.matches('input, textarea')) make(root); root.querySelectorAll && root.querySelectorAll('input, textarea').forEach(make); };
-  // a stand-in can't be "required" for the browser, so check it here before a form is submitted
-  document.addEventListener('submit', (e) => {
-    const bad = [...e.target.querySelectorAll('.cfield[data-req]')].find((p) => !p.previousElementSibling.value.trim());
-    if (bad) { e.preventDefault(); e.stopImmediatePropagation(); bad.classList.add('bad'); bad.focus(); }
-  }, true);
-  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true });
-  scan(document.body);
+// Calendar: swipe sideways on the month to change it
+(function calSwipe() {
+  let x0 = 0, y0 = 0, on = false;
+  document.addEventListener('touchstart', (e) => { on = !!e.target.closest('.cal'); if (on) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!on) return; on = false;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > 40) return;
+    const mo = ui.calMonth; ui.calMonth = new Date(mo.getFullYear(), mo.getMonth() + (dx < 0 ? 1 : -1), 1); render();
+  }, { passive: true });
 })();

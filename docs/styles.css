@@ -1893,5 +1893,66 @@ body { background: transparent; }
   .hsearch { display: flex; margin: 0 0 12px; }
   .hres { display: block; }
   #view.searching .phhero, #view.searching .hstats, #view.searching .hlist { display: none; }
-  .nsearch { margin: 4px 0 8px; }
+  .nsearch { margin: 16px 0 12px; }
+}
+
+/* 1.0.42 calendar, receipts */
+.calcard { padding: 20px 20px 16px; }
+.calhead { flex-direction: row; display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+.calhead .monthlabel { flex: 1; margin: 0; font-size: 22px; font-weight: 500; display: flex; align-items: baseline; gap: 8px; text-align: left; }
+.calhead .monthlabel span { font-size: 16px; font-weight: 400; color: var(--text3); }
+.cnav { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: var(--text); cursor: pointer; }
+.cnav:hover { background: var(--fill2); }
+.cnav .ic { width: 18px; height: 18px; vertical-align: 0; }
+.cal { margin-top: 0; gap: 1px; }
+.cal .dow { font-size: 12px; font-weight: 500; color: var(--text3); padding: 8px 0; }
+.cal .dots { display: none; }
+.cal .evs { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; }
+.cal .day, .cal .day.sel, .cal .day.today { align-items: stretch; padding: 6px 7px; }
+.cal .dnum { align-self: flex-start; }
+.cal .day.today .dnum { background: none; color: var(--accent); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cal .day.sel { background: var(--accent-bg); }
+.chips-row { margin-top: 14px; }
+.sortchip { margin-left: auto; color: var(--text2); }
+.dayag { padding: 20px; }
+.agh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.agh small { color: var(--text3); font-size: 13px; }
+.agh h2 { margin: 2px 0 0; font-size: 22px; font-weight: 500; }
+.agrow { display: flex; align-items: stretch; gap: 12px; padding: 12px 0; border-top: 1px solid var(--sep); cursor: pointer; }
+.agrow:first-of-type { border-top: 0; }
+.agt { flex: none; width: 64px; padding-top: 1px; color: var(--text2); font-size: 14px; font-variant-numeric: tabular-nums; }
+.agrow .bar { flex: none; width: 4px; border-radius: 2px; }
+.agrow .grow b { display: block; font-weight: 500; }
+.agrow .grow small { display: block; margin-top: 2px; color: var(--text3); font-size: 13px; }
+.agempty { margin: 12px 0 4px; color: var(--text3); }
+.agempty .link { padding: 0; }
+.rcpt { margin-top: 2px; font-size: 11px; color: var(--text3); display: inline-flex; align-items: center; gap: 3px; }
+.rcpt .ic { width: 12px; height: 12px; vertical-align: 0; }
+.rcpt.read { color: var(--accent); }
+.msg.mine .rcpt { align-self: flex-end; }
+@media (max-width: 599px) {
+  .calcard { padding: 16px 12px 14px; }
+  .calhead { flex-direction: row; align-items: center; gap: 8px; margin: 0 4px 10px; }
+  .calhead .monthlabel { font-size: 24px; }
+  .cal, .card .cal { background: none; gap: 0; border-radius: 0; overflow: visible; }
+  .cal .dow, .cal .day { background: none; }
+  .cal .dow { padding: 6px 0 8px; font-size: 11px; }
+  .cal .day, .cal .day.sel, .cal .day.today { padding: 4px 0; align-items: center; }
+  .cal .day { min-height: 54px; gap: 4px; border-radius: 14px; overflow: visible; }
+  .cal .day:hover { background: none; }
+  .cal .day.sel { background: none; }
+  .cal .dnum { width: 36px; height: 36px; font-size: 16px; transition: background-color .15s, color .15s; }
+  .cal .day.sel .dnum { background: var(--accent-fill); color: #161514; font-weight: 600; box-shadow: none; }
+  .cal .day.today:not(.sel) .dnum { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .cal .day.other .dnum { opacity: .35; }
+  .cal .day.other > .dots { opacity: .35; }
+  .cal .evs { display: none; }
+  .cal .dnum { align-self: center; }
+  .cal .dots { display: flex; gap: 3px; height: 5px; }
+  .cal .dots i { width: 5px; height: 5px; border-radius: 50%; }
+  .chips-row { flex-wrap: nowrap; overflow-x: auto; margin: 12px -12px 0; padding: 0 12px; scrollbar-width: none; }
+  .chips-row::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  .dayag { padding: 18px 16px; }
+  .agt { width: 68px; font-size: 13px; white-space: nowrap; }
 }
