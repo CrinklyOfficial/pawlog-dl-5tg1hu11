@@ -510,20 +510,35 @@ function threadHtml(id) {
   return `<div class="row between"><h2>Replies</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
     <div class="orig"><b>${esc(n.title || 'Note')}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<span class="mt">${fmtDate(n.date)}</span></div>
     <div class="msgs">${reps.length ? reps.map(bubble).join('') : '<p class="muted small empty">No replies yet</p>'}</div>
-    <form class="composer" id="replyform" data-note="${id}"><input name="text" placeholder="Reply" autocomplete="off" maxlength="500" aria-label="Reply"><button class="send" aria-label="Send">${ic('send')}</button></form>`;
+    <form class="composer" id="replyform" data-note="${id}"><div class="cinput" role="textbox" aria-label="Reply" aria-multiline="true" data-ph="Reply" enterkeyhint="send" spellcheck="true"></div><button class="send" aria-label="Send">${ic('send')}</button></form>`;
 }
 function openThread(id) {
   if (!get('vetNote', id)) return;
   $('#modal').innerHTML = `<div class="sheet thread" role="dialog" aria-modal="true" aria-label="Replies">${threadHtml(id)}</div>`;
   $('#modal').hidden = false;
   const m = $('#modal .msgs'); if (m) m.scrollTop = m.scrollHeight;
+  fitThread(); setupComposer();
 }
+// A contenteditable (not an input) so iOS doesn't add its up / down / check bar above the keyboard.
+function setupComposer() {
+  const c = $('#modal .cinput'); if (!c) return;
+  c.contentEditable = 'plaintext-only'; if (c.contentEditable !== 'plaintext-only') c.contentEditable = 'true';
+  c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); c.closest('form').requestSubmit(); } });
+}
+// Keep the replies sheet inside the part of the screen the keyboard leaves visible.
+function fitThread() {
+  const m = $('#modal'), v = window.visualViewport;
+  if (!m.querySelector('.sheet.thread') || !v) { if (m.style.height) { m.style.top = ''; m.style.height = ''; m.style.bottom = ''; m.classList.remove('kb'); } return; }
+  m.style.top = v.offsetTop + 'px'; m.style.height = v.height + 'px'; m.style.bottom = 'auto';
+  m.classList.toggle('kb', innerHeight - v.height > 120);
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitThread); visualViewport.addEventListener('scroll', fitThread); }
 document.addEventListener('submit', async (e) => {
   const f = e.target.closest && e.target.closest('#replyform'); if (!f) return;
   e.preventDefault();
-  const text = new FormData(f).get('text').trim(), id = f.dataset.note; if (!text) return;
+  const text = (f.querySelector('.cinput').innerText || '').trim(), id = f.dataset.note; if (!text) return;
   await save('vetNote', { kind: 'reply', parent: id, text, by: (cloud.user && cloud.user.id) || '', date: today(), at: new Date().toISOString() });
-  const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; s.querySelector('input').focus(); }
+  const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; setupComposer(); s.querySelector('.cinput').focus(); }
   render();
 });
 
@@ -1257,7 +1272,7 @@ const sheetFx = {
     if (sh._a) sh._a.stop();
     sh._a = spring({ from: sh._y || 0, to: target, v, response: o.response || (target ? 0.36 : 0.34), damping: o.damping || 1, onUpdate: (x) => sheetFx.setY(sh, x), onDone: () => { sh._a = null; if (done) done(); } });
   },
-  hide() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; m.style.removeProperty('--p'); renderDock(); },
+  hide() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; fitThread(); m.style.removeProperty('--p'); renderDock(); },
   dismiss(sh, v) {
     if (sh.classList.contains('closing')) return;
     sh.classList.add('closing'); renderDock();
@@ -1668,7 +1683,13 @@ const actions = {
   'del-note': async (el, id) => { const rs = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id); await remove('vetNote', id); await Promise.all(rs.map((x) => remove('vetNote', x.id, true))); closeModal(); },
   'new-pnote': () => openNoteEdit(),
   'open-thread': (el, id) => openThread(id),
-  'del-reply': async (el, id) => { await remove('vetNote', id, true); const s = $('#modal .sheet.thread'); if (s) s.innerHTML = threadHtml(el.dataset.note); },
+  'del-reply': async (el, id) => {
+    if (!el.classList.contains('arm')) { // first tap asks, second tap deletes
+      el.classList.add('arm'); el.innerHTML = 'Delete?';
+      setTimeout(() => { if (el.isConnected) { el.classList.remove('arm'); el.innerHTML = ic('trash'); } }, 3000);
+      return;
+    }
+    await remove('vetNote', id, true); const s = $('#modal .sheet.thread'); if (s) s.innerHTML = threadHtml(el.dataset.note); },
   'th-accent': (el, id) => themeSet({ accent: id }),
   'th-pal': (el, id) => themeSet({ palette: id }),
   'th-nav': (el, id) => themeSet({ nav: id }),
