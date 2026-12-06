@@ -116,7 +116,7 @@ const RECOMMENDED = [
 const keyOf = (name) => Object.keys(SHOT_INFO).find((k) => name.toLowerCase().includes(k));
 const shotAbout = (name) => { const k = keyOf(name || ''); return k ? SHOT_INFO[k] : ''; };
 
-const SUPPLY_ICONS = ['🦴', '🧸', '🎾', '🛏️', '🥣', '🚰', '🧴', '🪮', '✂️', '🦮', '🎒', '🛁', '🧼', '💊', '🧻', '🪥', '🍗', '🥕', '🧽', '🔔', '🎀', '🧥', '🪢', '🏠', '🚗', '📦'];
+const SUPPLY_ICONS = ['box', 'cart', 'paw', 'utensils', 'cup', 'droplet', 'pill', 'shield', 'star', 'sun', 'moon', 'scale'];   // line icons; older supplies saved an emoji and show the box
 
 /* ---------- icons (one outline set, decorative by default) ---------- */
 const ICON = {
@@ -168,9 +168,9 @@ const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Up lat
 
 const MOODS = {
   sleeping: { label: 'Sleeping', icon: 'moon', msgs: ["Zzz… shhh, I'm napping", 'Zzz… dreaming of treats', 'Zzz… five more minutes'] },
-  eating: { label: 'Eating', icon: 'utensils', msgs: ['Nom nom nom!', 'Yum! Best meal ever', 'Crunch crunch crunch'] },
-  playing: { label: 'Playing', icon: 'activity', msgs: ["Wheee! Let's play!", 'Zoomies time!', 'Throw the ball!'] },
-  awake: { label: 'Awake', icon: 'sun', msgs: ["I'm awake! Hi!", 'Is it snack time yet?', 'Who wants to hang out?'] },
+  eating: { label: 'Eating', icon: 'utensils', msgs: ['Nom nom nom', 'Yum, best meal ever', 'Crunch crunch crunch'] },
+  playing: { label: 'Playing', icon: 'activity', msgs: ["Wheee, let's play", 'Zoomies time', 'Throw the ball'] },
+  awake: { label: 'Awake', icon: 'sun', msgs: ["I'm awake, hi", 'Is it snack time yet?', 'Who wants to hang out?'] },
 };
 // Most recent of: meal (25 min), activity (45 min), nap (90 min). Otherwise asleep overnight, awake by day.
 function dogMood() {
@@ -390,7 +390,7 @@ async function checkUpdate() {
 
 /* ---------- shared row/chip builders ---------- */
 const lastOf = (id) => all('log').filter((l) => l.type === id).sort((a, b) => b.ts.localeCompare(a.ts))[0];
-const typeBtn = (t) => { const l = lastOf(t.id); return `<div class="type" role="button" tabindex="0" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta">${l ? ago(l.ts) : 'not yet'}</span></div>`; };
+const typeBtn = (t) => { const l = lastOf(t.id); return `<div class="type" role="button" tabindex="0" data-act="quick" data-id="${t.id}">${glyph(t)}<span>${esc(t.name)}</span><span class="ta"><i class="ldot${l && Date.now() - new Date(l.ts) < 3 * 36e5 ? ' on' : ''}"></i>${l ? ago(l.ts) : 'not yet'}</span></div>`; };
 function entryRow(l, del = false) {
   const t = typeInfo(l.type);
   const extra = [l.level, l.note].filter(Boolean).join(' · ');
@@ -574,7 +574,7 @@ function bindHomeReorder() {
   };
   document.addEventListener('pointerdown', (e) => {
     const b = e.target.closest && e.target.closest('.hb');
-    if (!b || !view() || e.button > 0 || e.target.closest('input,textarea,select')) return;
+    if (!b || !view() || e.button > 0 || e.target.closest('input,textarea,select,[data-hold]')) return;
     el = b; sx = e.clientX; sy = e.clientY; lastY = sy;
     cancel();
     timer = setTimeout(() => {
@@ -644,7 +644,7 @@ function dashView() {
   const todayCard = `<div class="card today">
     <div class="ringwrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="rt"/><circle cx="50" cy="50" r="44" class="rf" stroke-dasharray="${(C * ring).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div class="rtxt"><b>${total ? doneAll + '/' + total : '✓'}</b><span>done</span></div></div>
     <div class="grow"><div class="row between"><h2>Today</h2><button class="link" data-nav="todo">All to-dos</button></div>
-      ${next.length ? next.join('') : `<p class="muted" style="margin-top:6px">${total ? 'Everything is done. Nice work!' : 'Nothing is due today. Enjoy the day with ' + esc(p.name || 'your dog') + '.'}</p>`}</div></div>`;
+      ${next.length ? next.join('') : `<p class="muted" style="margin-top:6px">${total ? 'Everything is done. Nice work' : 'Nothing is due today. Enjoy the day with ' + esc(p.name || 'your dog') + '.'}</p>`}</div></div>`;
 
   const ord = homeOrder();
   const heroData = { w, appt, upcoming, n: todayLog.length, dueDone: doneN, dueTotal: dueTasks.length, shots: shotsSoon.length };
@@ -893,7 +893,7 @@ function supView() {
   const total = toGet.filter((s) => s.price).reduce((n, s) => n + Number(s.price), 0);
   const card = (s) => `
     <div class="card supply${s.bought ? ' got' : ''}">
-      <div class="sup-img">${s.photo ? `<img src="${s.photo}" alt="">` : `<span>${s.icon ? esc(s.icon) : ic('box', 'lg')}</span>`}</div>
+      <div class="sup-img">${s.photo ? `<img src="${s.photo}" alt="">` : `<span>${ic(ICON[s.icon] ? s.icon : 'box', 'lg')}</span>`}</div>
       <div><b>${esc(s.name)}</b>${s.price ? ` <span class="pill">$${Number(s.price).toFixed(2)}</span>` : ''}${s.notes ? `<div class="muted small">${esc(s.notes)}</div>` : ''}</div>
       <div class="row">${s.url ? `<button class="btn ghost sm" data-act="open-link" data-id="${s.id}">Open link</button>` : ''}<button class="btn ghost sm" data-act="toggle-bought" data-id="${s.id}">${s.bought ? 'Undo' : 'Got it'}</button><button class="x" aria-label="Remove" data-act="del-supply" data-id="${s.id}">${ic('x')}</button></div>
     </div>`;
@@ -1532,7 +1532,7 @@ function openSupplyModal() {
     field('Price (optional)', `<input name="price" type="number" step="0.01" min="0">`) +
     field('Link to the product (optional)', `<input name="url" inputmode="url" placeholder="https://…">`) +
     field('Notes (optional)', `<input name="notes">`) +
-    `<div class="f"><span>Pick an icon</span><div class="icons">${SUPPLY_ICONS.map((ic, i) => `<label><input type="radio" name="icon" value="${ic}" ${i === 0 ? 'checked' : ''}><span>${ic}</span></label>`).join('')}</div></div>` +
+    `<div class="f"><span>Pick an icon</span><div class="icons">${SUPPLY_ICONS.map((n, i) => `<label><input type="radio" name="icon" value="${n}" ${i === 0 ? 'checked' : ''}><span>${ic(n)}</span></label>`).join('')}</div></div>` +
     field('Or upload a photo (replaces the icon)', `<input type="file" name="photo" accept="image/*">`),
     async (f) => {
       const name = f.get('name').trim();
