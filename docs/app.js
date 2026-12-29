@@ -18,8 +18,10 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.46';
+const APP_VERSION = '1.0.47';
 const CHANGELOG = [
+  ['1.0.47', 'A new look for Pawlog', [
+    ['paw', 'Field Journal', 'A new Home, a fresh design across Pawlog, and quick animations for logging, checking off tasks, turning calendar pages, and more.']]],
   ['1.0.46', 'A snack for the Pawlog pup', [
     ['trash', 'Note deletion animation', 'Deleted notes crumple into a paper ball that the Pawlog pup catches and eats.']]],
   ['1.0.45', 'A new note takes shape', [
@@ -105,12 +107,12 @@ if (__pawWeb) {
     if (j && j.version && j.version !== APP_VERSION && sessionStorage.getItem('pawlogReload') !== j.version) { sessionStorage.setItem('pawlogReload', j.version); location.replace(location.pathname + '?v=' + j.version); }
   }).catch(() => { /* offline: keep going */ });
 }
-const ACCENTS = [['Amber', '#e8b35f'], ['Coral', '#ff7a6b'], ['Rose', '#f472b6'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3dd6c0'], ['Green', '#5fd38d'], ['Cream', '#efe9de']];
-const PALETTES = { graphite: ['Graphite', '#0f0e0d', '#161514', '#1c1b19', '#262421', '#100f0e'], black: ['Black', '#000000', '#0a0a0a', '#151515', '#202020', '#050505'], midnight: ['Midnight', '#0b0e14', '#10141c', '#171c26', '#212836', '#0b0e14'], forest: ['Forest', '#0b100d', '#101612', '#161e19', '#202a24', '#0b100d'], plum: ['Plum', '#100c14', '#150f1a', '#1d1624', '#281e31', '#100c14'] };
+const ACCENTS = [['Lime', '#d4ed9d'], ['Amber', '#e8b35f'], ['Coral', '#ff7a6b'], ['Rose', '#f472b6'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3dd6c0'], ['Green', '#5fd38d'], ['Cream', '#efe9de']];
+const PALETTES = { journal: ['Field Journal', '#101a17', '#17241e', '#202f27', '#2b3d32', '#111d18'], graphite: ['Graphite', '#0f0e0d', '#161514', '#1c1b19', '#262421', '#100f0e'], black: ['Black', '#000000', '#0a0a0a', '#151515', '#202020', '#050505'], midnight: ['Midnight', '#0b0e14', '#10141c', '#171c26', '#212836', '#0b0e14'], forest: ['Forest', '#0b100d', '#101612', '#161e19', '#202a24', '#0b100d'], plum: ['Plum', '#100c14', '#150f1a', '#1d1624', '#281e31', '#100c14'] };
 const NAVS = [['float', 'Floating', 'Icons only'], ['labels', 'Labeled', 'Icons and names'], ['dock', 'Docked', 'Edge to edge']];
-const themeGet = () => { let t = {}; try { t = JSON.parse(localStorage.getItem('pawlogTheme') || '{}'); } catch { /* defaults */ } return { accent: '#e8b35f', palette: 'graphite', glass: true, nav: 'float', ...t }; };
+const themeGet = () => { let t = {}; try { t = JSON.parse(localStorage.getItem('pawlogTheme') || '{}'); } catch { /* defaults */ } return { accent: '#d4ed9d', palette: 'journal', glass: true, nav: 'float', ...t }; };
 function applyTheme() {
-  const t = themeGet(), r = document.documentElement, [, deep, bg, card, raised, side] = PALETTES[t.palette] || PALETTES.graphite;
+  const t = themeGet(), r = document.documentElement, [, deep, bg, card, raised, side] = PALETTES[t.palette] || PALETTES.journal;
   const n = parseInt(t.accent.slice(1), 16), set = (k, v) => r.style.setProperty(k, v);
   set('--deep', deep); set('--bg', bg); set('--card', card); set('--raised', raised); set('--side', side); set('--group', card);
   set('--accent', t.accent); set('--accent-fill', t.accent); set('--accent-bg', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.14)`);
@@ -188,7 +190,6 @@ const BUILTIN = [
 ];
 
 const TABS = [];   // phone bottom bar (first 4 pages of the nav order); everything else lives under More
-const NAV_SECTIONS = { dashboard: 'Overview', log: 'Track', gallery: 'Memories', health: 'Health' };
 const PAGES = [
   ['dashboard', 'home', 'Dashboard'],
   ['todo', 'list-check', 'Tasks'],
@@ -312,7 +313,7 @@ function statusLine() {
 function heroArt() {
   const mood = dogMood(), m = MOODS[mood], pr = profile();
   const custom = (pr.say || '').trim();
-  return `<button type="button" class="bubble" data-act="edit-say" title="Change what ${esc(pr.name || 'your dog')} says"><b>${custom ? esc(pr.name || 'Says') : m.label}</b>${custom ? esc(custom) : esc(m.msgs[new Date().getHours() % m.msgs.length])}</button>${dogArt(mood)}`;
+  return `<button type="button" class="bubble" data-act="edit-say" title="Change what ${esc(pr.name || 'your dog')} says"><b>${custom ? esc(pr.name || 'Says') : m.label}</b>${custom ? esc(custom) : esc(m.msgs[new Date().getHours() % m.msgs.length])}</button>${pr.photo ? '' : dogArt(mood)}`;
 }
 
 /* ---------- custom illustrations ---------- */
@@ -826,7 +827,7 @@ function openAdd() {
 function toast(msg, undo, change) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.innerHTML = `<span>${esc(msg)}</span>${change ? '<button type="button" data-act="toast-change">Time</button>' : ''}${undo ? '<button type="button" data-act="toast-undo">Undo</button>' : ''}`;
+  t.innerHTML = `<span class="journal-toast-icon" aria-hidden="true">${ic('check')}</span><span>${esc(msg)}</span>${change ? '<button type="button" data-act="toast-change">Time</button>' : ''}${undo ? '<button type="button" data-act="toast-undo">Undo</button>' : ''}`;
   t._undo = undo || null; t._change = change || null; t.classList.add('show');
   clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 5000);
 }
@@ -846,17 +847,29 @@ bindSheets();
 dynType(); addEventListener('resize', dynType); document.addEventListener('visibilitychange', dynType);
 document.addEventListener('touchstart', () => {}, { passive: true }); // lets :active fire instantly on iOS
 
-function phoneHero(p, d) {
-  const photo = p.photo ? `<img class="hbg" src="${esc(p.photo)}" alt="">` : `<div class="hbg art">${dogArt('awake')}</div>`;
-  const nm = esc(p.name || 'Your dog'), bits = [p.breed && esc(p.breed), p.dob && ageText(p.dob)].filter(Boolean).join(' · ');
-  return `<div class="phhero">${photo}<div class="hshade"></div>
-    <button class="hcirc" data-act="hero-add" aria-label="Add a note, task, event or more">${ic('plus')}</button>
-    <div class="hcol"><h2>${nm}</h2><p>${bits || 'Add a breed and birthday in the profile'}</p></div>
-  </div>
-  <div class="hstats">
-    <button class="hstat" data-act="new-weight"><span>Weight</span><b>${d.w ? d.w.lb + ' lb' : 'Log'}</b></button>
-    <div class="hstat"><span>Next vet</span><b>${d.appt ? fmtDate(d.appt.date) : 'None'}</b></div>
-    <div class="hstat"><span>Today</span><b>${d.n} logged</b></div>
+function homeHero(p, weight, appointment, count) {
+  const name = esc(p.name || 'Your dog');
+  const id = [p.breed && esc(p.breed), p.dob && ageText(p.dob)].filter(Boolean).join(' · ');
+  return `<section class="journal-hero" aria-label="Pet overview">
+    <div class="journal-profile">
+      <div class="journal-profile-name">
+        <h2>${name}</h2>
+        ${id ? `<p>${id}</p>` : ''}
+      </div>
+      <div class="journal-hero-actions">
+        <button type="button" class="btn journal-add" data-act="hero-add">${ic('plus')} Add</button>
+        <button type="button" class="journal-edit" data-act="edit-profile" aria-label="Edit pet profile">${ic('pencil')}</button>
+      </div>
+    </div>
+    <div class="journal-portrait">
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ''}
+      <div id="heroart">${heroArt()}</div>
+    </div>
+  </section>
+  <div class="journal-stats">
+    <button type="button" class="journal-stat" data-act="new-weight">${ic('scale')}<span>Weight<strong>${weight ? weight.lb + ' lb' : 'Log weight'}</strong></span></button>
+    <button type="button" class="journal-stat" data-nav="calendar">${ic('calendar')}<span>Next vet<strong>${appointment ? fmtDate(appointment.date) : 'Not scheduled'}</strong></span></button>
+    <button type="button" class="journal-stat" data-nav="log">${ic('notebook')}<span>Today<strong>${count} logged</strong></span></button>
   </div>`;
 }
 
@@ -920,7 +933,6 @@ function dashView() {
   const todayLog = all('log').filter((l) => dayOf(l.ts) === t).sort((a, b) => a.ts.localeCompare(b.ts));
   const upcoming = all('event').filter((e) => e.date >= t).sort(evSort).slice(0, 4);
   const shotsSoon = all('shot').filter((s) => s.next && diffDays(s.next, t) <= 30).sort((a, b) => a.next.localeCompare(b.next));
-  const fact = (label, value, act) => `<div class="fact${act ? ' click' : ''}"${act ? ' tabindex="0" role="button" data-act="' + act + '" title="Log weight"' : ''}><span>${label}</span><b>${value}</b></div>`;
   const recent = all('log').filter((l) => dayOf(l.ts) === t).sort((a, b) => b.ts.localeCompare(a.ts));
   const agenda = [
     ...upcoming.map((e) => ({ k: e.date + (e.time || ''), html: eventRow(e) })),
@@ -947,25 +959,10 @@ function dashView() {
       ${next.length ? next.join('') : `<p class="muted" style="margin-top:6px">${total ? 'Everything is done. Nice work' : 'Nothing is due today. Enjoy the day with ' + esc(p.name || 'your dog') + '.'}</p>`}</div></div>`;
 
   const ord = homeOrder();
-  const heroData = { w, appt, upcoming, n: todayLog.length, shots: shotsSoon.length };
   return `
   ${searchBox('hq', 'Search Pawlog', ui.hq)}<div id="hres" class="hres"></div>
-  ${phoneHero(p, heroData)}
+  ${homeHero(p, w, appt, todayLog.length)}
   <div class="hlist">
-  <div class="card hero">
-    <div class="hero-main">
-      ${avatar(p, 'photo', 'data-act="edit-profile" title="Change photo"')}
-      <div class="hero-info">
-        <div class="row"><h2>${esc(p.name)}</h2><button class="iconbtn" data-act="edit-profile" aria-label="Edit profile" title="Edit profile">${ic('pencil')}</button></div>
-        <div class="muted">${esc(p.breed)}</div>
-        <div class="facts">
-          ${fact('Age', ageText(p.dob))}${fact('Birthday', fmtDate(p.dob))}${fact('Weight', w ? w.lb + ' lb' : 'Log weight', 'new-weight')}${fact('Next vet visit', appt ? fmtDate(appt.date) : 'Not set')}
-        </div>
-      </div>
-    </div>
-    <div class="hero-art" id="heroart">${heroArt()}</div>
-  </div>
-
   ${hb('quick', `<div class="card quick" id="quicklog">
     <div class="row between"><h2>Quick log</h2><span class="muted small">${todayLog.length} logged today</span></div>
     <div class="type-grid">${allTypes().map(typeBtn).join('')}</div>
@@ -1080,7 +1077,7 @@ function healthView() {
       <div class="entry"><span class="grow">${ic('plus-square')} ${esc(v.name) || '<span class="muted">No vet added yet</span>'}</span></div>
       ${v.phone ? `<div class="entry"><span class="grow muted">${ic('phone')} ${esc(v.phone)}</span></div>` : ''}
       ${v.address ? `<div class="entry"><span class="grow muted">${ic('pin')} ${esc(v.address)}</span></div>` : ''}
-      <div class="entry"><span class="grow">${ic('calendar')} Next appointment</span><span class="pill ${appt ? 'ok' : ''}">${appt ? fmtDate(appt.date) + (appt.time ? ' · ' + fmtTime(appt.time) : '') + ' · ' + esc(appt.title) : 'None scheduled'}</span></div>
+      <div class="entry wrap next-appointment"><span class="grow">${ic('calendar')} Next appointment</span><span class="pill ${appt ? 'ok' : ''}">${appt ? fmtDate(appt.date) + (appt.time ? ' · ' + fmtTime(appt.time) : '') + ' · ' + esc(appt.title) : 'None scheduled'}</span></div>
     </div>
 
     <div class="card">
@@ -1122,7 +1119,7 @@ function galView() {
   const slide = (x, i) => {
     const age = ageAt(dob, x.date), src = x.img || x.thumb;
     const meta = [fmtDate(x.date), age].filter(Boolean).join(' · ');
-    return `<figure class="gslide" data-i="${i}">
+    return `<figure class="gslide${i === 0 ? ' current' : ''}" data-i="${i}">
       ${src ? `<button type="button" class="gmedia" data-act="view-photo" data-id="${x.id}"><img src="${src}" alt="${esc(x.title || 'Memory')}" loading="${i < 2 ? 'eager' : 'lazy'}" draggable="false"></button>`
         : `<button type="button" class="gmedia memo" data-act="view-photo" data-id="${x.id}"><span>${esc(x.note || x.title)}</span></button>`}
       <figcaption><b>${esc(x.title || 'Memory')}</b><small>${meta}</small>${x.note && src ? `<p>${esc(x.note)}</p>` : ''}</figcaption></figure>`;
@@ -1138,11 +1135,13 @@ function galView() {
 // Gallery carousel: arrows (desktop) and the "1 of N" counter / dots follow the swipe position
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-gal]'); if (!b) return;
-  const c = $('#gcar'); if (c) c.scrollBy({ left: +b.dataset.gal * c.clientWidth, behavior: 'smooth' });
+  const c = $('#gcar'); if (c) c.scrollBy({ left: +b.dataset.gal * c.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
 });
 document.addEventListener('scroll', (e) => {
   const c = e.target; if (!c || c.id !== 'gcar') return;
   const n = c.children.length, i = Math.min(n - 1, Math.max(0, Math.round(c.scrollLeft / c.clientWidth)));
+  const next = c.children[i], prev = c.querySelector('.current');
+  if (next && prev !== next) { prev?.classList.remove('current'); next.classList.add('current'); }
   const ct = $('#gcount'); if (ct) ct.textContent = `${i + 1} of ${n}`;
   const ds = $('#gdots'); if (ds) { const m = ds.children.length, k = n <= m ? i : Math.round(i / (n - 1) * (m - 1)); [...ds.children].forEach((d, j) => d.classList.toggle('on', j === k)); }
 }, true);
@@ -1365,19 +1364,19 @@ $('#tabbar').addEventListener('click', (e) => { if (tb.lock && e.timeStamp - tb.
 bindHomeReorder();
 function render() {
   if (ui.page !== 'notes') ui.noteSel = null;
-  $('#nav').innerHTML = PAGES.filter(([id]) => id !== 'settings').map(([id, icon, label]) => `${NAV_SECTIONS[id] ? `<div class="navlbl">${NAV_SECTIONS[id]}</div>` : ''}<button data-nav="${id}" title="${label}" class="${id === ui.page ? 'on' : ''}" >${ic(icon)}<span class="lbl">${label}</span></button>`).join('');
+  $('#nav').innerHTML = PAGES.filter(([id]) => id !== 'settings').map(([id, icon, label]) => `<button data-nav="${id}" title="${label}"${id === ui.page ? ' class="on" aria-current="page"' : ''}>${ic(icon)}<span class="lbl">${label}</span></button>`).join('');
   renderDock();
   const pr = profile();
-  const menu = '';
-  $('#brand').innerHTML = `<div class="brandwrap"><button class="brandbtn"><img class="ava app" src="assets/icon.png" alt=""><span class="lbl bname"><b>Pawlog</b><small>${esc(pr.name || '')}</small></span></button>${menu}</div>`;
+  $('#brand').innerHTML = `<div class="brandwrap"><button type="button" class="brandbtn" data-nav="dashboard" aria-label="Pawlog home"><span class="journal-brand-icon">${ic('paw')}</span><span class="lbl bname"><b>Pawlog</b><small>${esc(pr.name || '')}</small></span></button></div>`;
   document.body.dataset.page = ui.page;
   if (tb.page !== ui.page) { tb.page = ui.page; tabMini(false); tb.y = 0; }
-  const [, , label] = PAGES.find((x) => x[0] === ui.page);
-  const pageIcon = PAGES.find((x) => x[0] === ui.page)[1], head = ui.page === 'dashboard' ? 'Today' : label;
-  $('#title').innerHTML = `<span class="hico">${ic(pageIcon)}</span>${esc(head)}`;
+  const [, pageIcon, label] = PAGES.find((x) => x[0] === ui.page);
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const todayTitle = `<span class="journal-date">${esc(date)}</span>Today`;
+  $('#title').innerHTML = ui.page === 'dashboard' ? todayTitle : `<span class="hico">${ic(pageIcon)}</span>${esc(label)}`;
   $('#petchip').hidden = true;
   { const u = me(), nm = u.username || 'Account'; $('#acct').innerHTML = `${u.avatar ? `<img class="ava" src="${esc(u.avatar)}" alt="">` : `<span class="ava ph ini" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || '?')}</span>`}<span class="an">${esc(nm)}</span><span class="agear" aria-hidden="true">${ic('settings')}</span>`; }
-  $('#htitle').innerHTML = `<span class="hico">${ic(PAGES.find((x) => x[0] === 'dashboard')[1])}</span>Today`;
+  $('#htitle').innerHTML = todayTitle;
   const m = me();
   $('#who').innerHTML = `${m.avatar ? `<img class="ava" src="${esc(m.avatar)}" alt="">` : `<span class="ava ph">${dogArt('awake')}</span>`}<span class="lbl wname"><b>${esc(m.username || 'Account')}</b><small id="syncst"></small></span>`;
   const gear = $('#gear'); gear.innerHTML = ic('settings'); gear.classList.toggle('on', ui.page === 'settings');
@@ -1392,9 +1391,42 @@ function render() {
 }
 
 function playEnter() {
+  if (calm()) return;
   const v = $('#view');
   v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
   clearTimeout(playEnter.t); playEnter.t = setTimeout(() => v.classList.remove('enter'), 900);
+}
+
+function playActionFeedback(action, id, direction) {
+  if (calm()) return;
+  const feedback = (selector, effect, reverse = false) => {
+    const target = $(selector);
+    if (!target) return;
+    target.dataset.feedback = effect;
+    if (reverse) target.dataset.reverse = '';
+    target.addEventListener('animationend', (event) => {
+      if (event.target !== target) return;
+      delete target.dataset.feedback;
+      delete target.dataset.reverse;
+    });
+  };
+  switch (action) {
+    case 'cal-month': feedback('.calcard .cal', 'month', direction < 0); break;
+    case 'cal-today':
+    case 'sel-day': feedback('.dayag', 'agenda'); feedback('.cal .day.sel .dnum', 'mark'); break;
+    case 'cal-sort':
+    case 'cat-filter': feedback('.dayag', 'agenda'); break;
+    case 'quick': feedback(`[data-act="quick"][data-id="${CSS.escape(id)}"] .glyph`, 'stamp'); break;
+    case 'toggle-todo':
+      feedback(`.todo .tick[data-id="${CSS.escape(id)}"]`, 'mark');
+      feedback('.ringwrap .rtxt', 'mark');
+      break;
+    case 'note-select':
+    case 'note-all': feedback('#nlist', 'agenda'); break;
+    case 'th-accent': feedback('.sw.on', 'mark'); break;
+    case 'th-pal': feedback('.pal.on i', 'mark'); break;
+    case 'th-nav': feedback('.navopt.on', 'mark'); break;
+  }
 }
 
 function setSidebar(collapsed) {
@@ -1866,6 +1898,7 @@ document.addEventListener('click', async (e) => {
     try {
       await actions[el.dataset.act]?.(el, el.dataset.id, el.dataset.v);
       render();
+      playActionFeedback(el.dataset.act, el.dataset.id, el.dataset.v);
     } catch (err) {
       alert(err.message || err);
     }
@@ -2140,6 +2173,9 @@ whatsNewCheck();
     if (!on) return; on = false;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
     if (Math.abs(dx) < 60 || Math.abs(dy) > 40) return;
-    const mo = ui.calMonth; ui.calMonth = new Date(mo.getFullYear(), mo.getMonth() + (dx < 0 ? 1 : -1), 1); render();
+    const dir = dx < 0 ? 1 : -1;
+    const mo = ui.calMonth; ui.calMonth = new Date(mo.getFullYear(), mo.getMonth() + dir, 1);
+    render();
+    playActionFeedback('cal-month', null, dir);
   }, { passive: true });
 })();
