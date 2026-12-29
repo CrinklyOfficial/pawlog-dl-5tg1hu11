@@ -2188,3 +2188,94 @@ html[data-glass="off"] .note-creation::backdrop { -webkit-backdrop-filter: none;
   20% { opacity: 1; }
   100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--distance)) scale(.65); }
 }
+
+/* ---------- Note deletion ---------- */
+.note-deletion {
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
+  padding: 0 12px 18px;
+  overflow: hidden;
+  border: 1px solid var(--sep);
+  border-radius: 26px;
+  background: radial-gradient(ellipse at 71% 65%, var(--accent-bg), transparent 61%), var(--card);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 24px 80px #0009;
+  animation: snack-dialog 1.58s both;
+}
+.note-deletion::backdrop { background: rgb(0 0 0 / 58%); }
+.note-deletion > p { font-size: 15px; font-weight: 600; }
+.note-deletion-scene { display: block; width: 100%; max-height: 54dvh; color: var(--accent); overflow: visible; }
+.snack-paper, .snack-ball { fill: var(--cream); }
+.snack-ink, .snack-folds { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+.snack-ink { opacity: .53; }
+.snack-folds { animation: snack-folds 1.58s both; }
+.snack-paper { transform-origin: 71px 123px; animation: snack-paper 1.58s both; }
+.snack-ball { animation: snack-ball 1.58s linear both; }
+.snack-trail {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-dasharray: 1 8;
+  animation: snack-trail 1.58s both;
+}
+.snack-shadow { fill: var(--deep); opacity: .6; }
+.snack-dog { transform-origin: 225px 163px; animation: snack-dog 1.58s both; }
+.snack-mouth { transform-origin: 110px 121px; animation: snack-mouth 1.58s both; }
+.snack-happy { animation: snack-happy 1.58s steps(1, end) both; }
+.snack-eyes { animation: snack-eyes 1.58s steps(1, end) both; }
+.snack-smile { animation: snack-smile 1.58s steps(1, end) both; }
+.snack-pop { transform-origin: 225px 134px; animation: snack-pop 1.58s both; }
+@keyframes snack-dialog {
+  0% { opacity: 0; transform: scale(.96); }
+  10%, 93% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.98); }
+}
+@keyframes snack-folds { 0%, 13% { opacity: 0; } 24%, 100% { opacity: .7; } }
+@keyframes snack-paper {
+  0% { opacity: 0; transform: translateY(13px) rotate(-16deg) scale(.8); }
+  11% { opacity: 1; transform: rotate(-7deg); }
+  16% { transform: rotate(5deg) scale(.93, 1.04); }
+  21% { transform: rotate(-13deg) scale(.74, .8) skewX(12deg); }
+  26% { opacity: 1; transform: rotate(24deg) scale(.35, .33); }
+  28%, 100% { opacity: 0; transform: rotate(34deg) scale(.27); }
+}
+@keyframes snack-ball {
+  0%, 25% { opacity: 0; transform: translate(71px, 123px) rotate(24deg); }
+  27% { opacity: 1; transform: translate(71px, 123px) rotate(34deg); }
+  34% { transform: translate(103px, 79px) rotate(96deg); }
+  42% { transform: translate(143px, 61px) rotate(165deg); }
+  49% { transform: translate(181px, 76px) rotate(239deg); }
+  58% { opacity: 1; transform: translate(225px, 134px) rotate(320deg) scale(.78); }
+  60%, 100% { opacity: 0; transform: translate(225px, 140px) rotate(345deg) scale(.08); }
+}
+@keyframes snack-trail {
+  0%, 31% { opacity: 0; }
+  46% { opacity: .68; }
+  60%, 100% { opacity: 0; }
+}
+@keyframes snack-dog {
+  0%, 31% { transform: none; }
+  44% { transform: translateY(5px) scale(1.04, .94); }
+  58% { transform: translateY(-13px); }
+  64% { transform: translateY(3px) scale(1.08, .9); }
+  70% { transform: translateY(-4px) scale(.97, 1.05); }
+  76% { transform: translateY(1px) scale(1.04, .95); }
+  82%, 100% { transform: none; }
+}
+@keyframes snack-mouth {
+  0%, 40% { opacity: 0; transform: scale(.55, .12); }
+  50%, 58% { opacity: 1; transform: scale(1.05, 1); }
+  63% { opacity: 1; transform: scale(.95, .18); }
+  70% { opacity: 1; transform: scale(.72, .42); }
+  77%, 100% { opacity: 0; transform: scale(.65, .1); }
+}
+@keyframes snack-smile { 0% { opacity: 1; } 46% { opacity: 0; } 77%, 100% { opacity: 1; } }
+@keyframes snack-eyes { 0% { opacity: 1; } 60% { opacity: 0; } 94%, 100% { opacity: 1; } }
+@keyframes snack-happy { 0% { opacity: 0; } 60% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes snack-pop {
+  0%, 57% { opacity: 0; transform: scale(.46); }
+  62% { opacity: 1; }
+  79%, 100% { opacity: 0; transform: scale(1.46); }
+}

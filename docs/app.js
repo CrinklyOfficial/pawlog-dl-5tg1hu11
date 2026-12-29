@@ -18,8 +18,10 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.45';
+const APP_VERSION = '1.0.46';
 const CHANGELOG = [
+  ['1.0.46', 'A snack for the Pawlog pup', [
+    ['trash', 'Note deletion animation', 'Deleted notes crumple into a paper ball that the Pawlog pup catches and eats.']]],
   ['1.0.45', 'A new note takes shape', [
     ['note', 'New note animation', 'Tap + New note in Notes to watch a page assemble, get inked and earn its paw stamp.']]],
   ['1.0.44', 'Seen marks that update live', [
@@ -319,6 +321,12 @@ function dogArt(mood) {
   const eyes = happy
     ? `<path class="inks" d="M68 84q10-11 20 0M132 84q10-11 20 0"/>`
     : `<circle class="ink" cx="78" cy="82" r="8"/><circle class="ink" cx="142" cy="82" r="8"/><circle class="hl" cx="81" cy="79" r="2.8"/><circle class="hl" cx="145" cy="79" r="2.8"/>`;
+  const mouth = mood === 'catch'
+    ? `<ellipse class="ink snack-mouth" cx="110" cy="121" rx="15" ry="13"/>
+       <path class="pink snack-mouth" d="M102 125q8-6 16 0-8 9-16 0z"/>
+       <path class="inks snack-smile" d="M94 117q16 16 32 0"/>
+       <path class="inks snack-happy" d="M68 84q10-11 20 0M132 84q10-11 20 0"/>`
+    : `<path class="inks" d="M110 106v9M110 115q-9 8-19 2M110 115q9 8 19 2"/>`;
   const sleepEyes = mood === 'sleeping' ? `<path class="inks" d="M68 82q10 10 20 0M132 82q10 10 20 0"/>` : eyes;
   const tongue = mood === 'awake' || mood === 'playing' ? `<path class="pink" d="M103 119q7 17 14 0z"/>` : '';
   const extra = {
@@ -336,9 +344,9 @@ function dogArt(mood) {
       <circle class="fur" cx="86" cy="40" r="15"/><circle class="fur" cx="110" cy="34" r="17"/><circle class="fur" cx="134" cy="40" r="15"/>
       <ellipse class="cream" cx="110" cy="110" rx="32" ry="23"/>
       <ellipse class="pink" cx="66" cy="104" rx="8" ry="6" opacity=".35"/><ellipse class="pink" cx="154" cy="104" rx="8" ry="6" opacity=".35"/>
-      ${sleepEyes}
+      <g class="${mood === 'catch' ? 'snack-eyes' : ''}">${sleepEyes}</g>
       <ellipse class="ink" cx="110" cy="99" rx="11" ry="7.5"/><ellipse class="hl" cx="106" cy="96.5" rx="3.5" ry="1.8" opacity=".6"/>
-      <path class="inks" d="M110 106v9M110 115q-9 8-19 2M110 115q9 8 19 2"/>
+      ${mouth}
       ${tongue}
     </g>
     ${extra}
@@ -723,6 +731,52 @@ function animateNewNote() {
     if (dialog.returnValue === 'ready') openEditor();
     else $('[data-act="animate-pnote"]')?.focus({ preventScroll: true });
   }, { once: true });
+}
+
+function showNoteDeletion() {
+  const dialog = document.createElement('dialog');
+  if (calm() || !dialog.showModal) return null;
+  dialog.className = 'note-deletion';
+  dialog.setAttribute('aria-label', 'Deleting notes');
+  dialog.innerHTML = `<svg class="note-deletion-scene" viewBox="0 0 320 198" aria-hidden="true">
+    <path class="snack-trail" d="M71 123C110 29 178 24 225 134"/>
+    <ellipse class="snack-shadow" cx="225" cy="180" rx="52" ry="9"/>
+    <g class="snack-dog"><svg x="151" y="66" width="148" height="132">${dogArt('catch')}</svg></g>
+    <g class="snack-paper">
+      <path d="M48 83h33l13 13v59H48q-7 0-7-7V90q0-7 7-7z"/>
+      <path class="snack-ink" d="M81 83v13h13m-40 11h24m-24 12h28m-28 12h18"/>
+      <path class="snack-folds" d="m43 89 25 21-13 22 38 17m-12-59L68 110l25 7m-25-7 5 40m-32-34 14 16"/>
+    </g>
+    <g class="snack-ball">
+      <path d="m-11-8 6-4 8 2 6-1 4 8-2 9-8 5-8-2-7-6z"/>
+      <path class="snack-ink" d="m-11-8 8 6-2 11m2-11 6-8m-6 8 8 4 6 4m-8 5 2-9"/>
+    </g>
+    <g class="snack-pop" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <path d="m205 108-7-7m18 2-2-10m13 10 4-9m8 15 8-5m-42 18-9 1"/>
+      <circle cx="243" cy="95" r="2" fill="currentColor" stroke="none"/>
+    </g>
+  </svg><p>Deleting…</p>`;
+  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+async function deletePersonalNotes(ids) {
+  if (ui.deletingNotes || !ids.length) return;
+  ui.deletingNotes = true;
+  const dialog = showNoteDeletion();
+  // Start storage and the animation together so the usual delete stays quick.
+  const motion = dialog && new Promise((resolve) => setTimeout(resolve, 1580));
+  try {
+    const replies = all('vetNote').filter((note) => note.kind === 'reply' && ids.includes(note.parent));
+    await Promise.all([...ids, ...replies.map((note) => note.id)].map((id) => remove('vetNote', id, true)));
+  } finally {
+    await motion;
+    dialog?.close();
+    dialog?.remove();
+    ui.deletingNotes = false;
+  }
 }
 
 function openNoteEdit(id) {
@@ -1709,7 +1763,12 @@ const actions = {
   'new-weight': openWeightModal,
   'del-weight': (el, id) => remove('weight', id),
   'new-note': openNoteModal,
-  'del-note': async (el, id) => { const rs = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id); await remove('vetNote', id); await Promise.all(rs.map((x) => remove('vetNote', x.id, true))); closeModal(); },
+  'del-note': async (el, id) => {
+    if (ui.deletingNotes) return;
+    if (get('vetNote', id)?.kind === 'note') await deletePersonalNotes([id]);
+    else await remove('vetNote', id);
+    closeModal(true);
+  },
   'new-pnote': () => openNoteEdit(),
   'animate-pnote': animateNewNote,
   'open-thread': (el, id) => openThread(id),
@@ -1752,8 +1811,7 @@ const actions = {
   'note-del': async (el) => {
     if (!ui.noteConfirm) { ui.noteConfirm = true; return; }
     const ids = [...ui.noteSel]; ui.noteSel = null; ui.noteConfirm = false;
-    const rs = all('vetNote').filter((x) => x.kind === 'reply' && ids.includes(x.parent));
-    await Promise.all([...ids.map((id) => remove('vetNote', id)), ...rs.map((x) => remove('vetNote', x.id, true))]);
+    await deletePersonalNotes(ids);
   },
   'new-exam': () => openExamModal(),
   'edit-exam': (el, id) => openExamModal(id),
