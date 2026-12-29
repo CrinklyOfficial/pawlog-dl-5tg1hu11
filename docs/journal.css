@@ -583,7 +583,7 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
   border: 0;
   color: var(--accent);
   background: var(--deep);
-  animation: quick-screen var(--quick-time) both;
+  animation: quick-screen var(--celebration-time) both;
 }
 .quick-celebration::backdrop { background: transparent; }
 .quick-stage {
@@ -615,7 +615,7 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
   border-radius: 50%;
   background: conic-gradient(from 20deg, transparent, #d4ed9d36, transparent 32%, #d4ed9d52 55%, transparent 76%, #d4ed9d44);
   mask-image: radial-gradient(circle, transparent 15%, #000 63%, transparent 72%);
-  animation: quick-halo var(--quick-time) var(--journal-ease) both;
+  animation: quick-halo var(--celebration-time) var(--journal-ease) both;
 }
 .quick-rings i {
   position: absolute;
@@ -650,7 +650,7 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
   color: var(--journal-ink);
   background: var(--accent);
   box-shadow: inset 0 0 0 2px #f5ffe878, 0 0 90px #d4ed9d4d, 0 16px 32px #0006;
-  animation: quick-seal var(--quick-time) var(--journal-ease) both;
+  animation: quick-seal var(--celebration-time) var(--journal-ease) both;
 }
 .quick-seal > .ic { width: 52%; height: 52%; stroke-width: 1.65; }
 .quick-seal > span {
@@ -677,7 +677,7 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
   width: min(28rem, 100%);
   color: var(--journal-paper);
   text-align: center;
-  animation: quick-caption var(--quick-time) var(--journal-ease) both;
+  animation: quick-caption var(--celebration-time) var(--journal-ease) both;
 }
 .quick-caption > span { font-size: 13px; font-weight: 650; color: var(--accent); }
 .quick-caption > strong { font: 400 clamp(27px, 8vmin, 58px)/1.05 var(--journal-display); overflow-wrap: anywhere; }
@@ -698,7 +698,7 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
   border-radius: inherit;
   background: var(--accent);
   transform-origin: left;
-  animation: quick-meter var(--quick-time) linear both;
+  animation: quick-meter var(--celebration-time) linear both;
 }
 @keyframes quick-screen { 0% { opacity: 0; } 6%, 91% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes quick-halo {
@@ -735,3 +735,96 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
   100% { opacity: 0; transform: translateY(-7px); }
 }
 @keyframes quick-meter { from { scale: 0 1; } to { scale: 1; } }
+
+/* Task completion and immediate Undo */
+.task-celebration .quick-stage {
+  background: radial-gradient(ellipse at 50% 42%, var(--raised), var(--deep) 69%);
+}
+.task-celebration .quick-seal {
+  width: clamp(90px, 30vmin, 155px);
+  margin-top: -15dvh;
+  border-radius: 50%;
+  animation: task-seal var(--celebration-time) var(--journal-ease) both;
+}
+.task-celebration .quick-seal > .ic { width: 66%; height: 66%; stroke-width: 2.8; }
+.task-celebration .quick-seal path {
+  stroke-dasharray: 23;
+  animation: task-check 230ms 70ms var(--journal-ease) both;
+}
+.task-celebration .quick-caption {
+  gap: 3px;
+  margin-top: clamp(6px, 3vmin, 18px);
+  animation: quick-caption var(--celebration-time) var(--journal-ease) both;
+}
+.task-celebration .quick-caption strong { font-size: clamp(24px, 7vmin, 46px); }
+.task-celebration .quick-caption span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+.task-celebration .quick-rings, .task-celebration .quick-sparks, .task-paws { top: 42%; }
+.task-celebration .quick-rings i { border-radius: 50%; animation: quick-ring 680ms 95ms var(--journal-ease) both; }
+.task-celebration .quick-sparks i { height: 5px; animation: task-confetti 820ms 140ms var(--journal-ease) both; }
+.task-celebration .quick-sparks i:nth-child(3n) { color: #ffc581; animation-delay: 190ms; }
+.task-celebration .quick-sparks i:nth-child(4n) { color: #ff9baf; }
+.task-celebration .quick-sparks i:nth-child(5n) { color: var(--journal-paper); }
+.task-paws {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  display: grid;
+  place-items: center;
+}
+.task-paws .ic {
+  position: absolute;
+  width: clamp(20px, 7vmin, 38px);
+  height: auto;
+  color: var(--journal-paper);
+  fill: var(--accent);
+  stroke: var(--deep);
+  stroke-width: .8;
+  animation: task-paw 840ms var(--wait) var(--journal-ease) both;
+}
+.task-paws .ic:nth-child(1) { --x: -32vmin; --y: -4vmin; --turn: -24deg; --wait: 120ms; }
+.task-paws .ic:nth-child(2) { --x: -24vmin; --y: -24vmin; --turn: 18deg; --wait: 185ms; }
+.task-paws .ic:nth-child(3) { --x: 25vmin; --y: 8vmin; --turn: 28deg; --wait: 170ms; }
+.task-paws .ic:nth-child(4) { --x: 32vmin; --y: -16vmin; --turn: -16deg; --wait: 245ms; }
+.task-celebration .task-undo {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(env(safe-area-inset-bottom) + clamp(14px, 5vh, 42px));
+  left: 50%;
+  translate: -50% 0;
+  min-width: 126px;
+  min-height: 46px;
+  border: 1px solid var(--journal-line);
+  background: var(--journal-paper);
+  color: var(--journal-ink);
+  box-shadow: 0 6px 26px #0005;
+  font-size: 15px;
+}
+.task-celebration .task-undo:hover { background: var(--accent); }
+@keyframes task-seal {
+  0% { opacity: 0; transform: scale(.45) rotate(-18deg); }
+  19% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  30% { transform: scale(.96) rotate(-2deg); }
+  39%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(.93); }
+}
+@keyframes task-check { from { stroke-dashoffset: 23; } to { stroke-dashoffset: 0; } }
+@keyframes task-confetti {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateX(6vmin) scale(.35); }
+  22% { opacity: 1; }
+  75% { opacity: .8; }
+  100% { opacity: 0; transform: translateY(13vmin) rotate(var(--angle)) translateX(var(--reach)) rotate(130deg) scale(.65); }
+}
+@keyframes task-paw {
+  0% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1.55); }
+  18% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(.88); }
+  37%, 73% { opacity: .9; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1); }
+}

@@ -18,8 +18,10 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- version and update history ---------- */
-const APP_VERSION = '1.0.49';
+const APP_VERSION = '1.0.50';
 const CHANGELOG = [
+  ['1.0.50', 'A little cheer for finishing tasks', [
+    ['check', 'Task completion', 'Check off a task for a quick burst of paw prints and confetti. Undo is available during the celebration.']]],
   ['1.0.49', 'A bigger moment for Quick Log', [
     ['notebook', 'Full-screen Quick Log', 'Every saved Quick Log entry gets a short full-screen animation featuring its own tracker icon.']]],
   ['1.0.48', 'One look for Pawlog', [
@@ -1549,9 +1551,7 @@ function openLogEdit(id) {
 function celebrateQuickLog(info) {
   const dialog = document.createElement('dialog');
   if (calm() || !dialog.showModal) return;
-  const duration = 2500;
   dialog.className = 'quick-celebration';
-  dialog.style.setProperty('--quick-time', duration + 'ms');
   dialog.setAttribute('aria-label', 'Logged ' + info.name);
   const sparks = Array.from({ length: 24 }, (_, i) =>
     `<i style="--angle:${15 * i}deg;--reach:${i % 2 ? '42vmin' : '32vmin'}"></i>`).join('');
@@ -1566,6 +1566,11 @@ function celebrateQuickLog(info) {
     <div class="quick-caption"><span>Logged</span><strong>${esc(info.name)}</strong></div>
     <div class="quick-timer"></div>
   </div>`;
+  return playCelebration(dialog, 2500);
+}
+
+function playCelebration(dialog, duration) {
+  dialog.style.setProperty('--celebration-time', duration + 'ms');
   document.body.appendChild(dialog);
   dialog.showModal();
   return new Promise((resolve) => {
@@ -1573,9 +1578,47 @@ function celebrateQuickLog(info) {
     dialog.addEventListener('close', () => {
       clearTimeout(timer);
       dialog.remove();
-      resolve();
+      resolve(dialog.returnValue);
     }, { once: true });
   });
+}
+
+function celebrateTask(name) {
+  const dialog = document.createElement('dialog');
+  if (calm() || !dialog.showModal) return;
+  dialog.className = 'quick-celebration task-celebration';
+  dialog.setAttribute('aria-label', 'Task complete: ' + name);
+  const confetti = Array.from({ length: 20 }, (_, i) =>
+    `<i style="--angle:${18 * i}deg;--reach:${i % 2 ? '44vmin' : '32vmin'}"></i>`).join('');
+  const paws = Array.from({ length: 4 }, () => ic('paw')).join('');
+  dialog.innerHTML = `<div class="quick-stage" aria-hidden="true">
+    <div class="quick-rings"><i></i></div>
+    <div class="quick-sparks">${confetti}</div>
+    <div class="task-paws">${paws}</div>
+    <div class="quick-seal">${ic('check')}</div>
+    <div class="quick-caption"><strong>Task complete</strong><span>${esc(name)}</span></div>
+  </div>
+  <button type="button" class="btn task-undo">Undo</button>`;
+  dialog.querySelector('.task-undo').addEventListener('click', () => dialog.close('undo'));
+  return playCelebration(dialog, 1300);
+}
+
+async function toggleTask(el, id) {
+  const task = get('task', id);
+  if (!task) return;
+  const done = el.checked;
+  if (!!task.done === done) return;
+  const completed = await save('task', { ...task, done, doneDay: done ? today() : '' });
+  if (!done) return;
+
+  const undo = async () => {
+    const current = get('task', id);
+    if (current?.done && current.doneDay === completed.doneDay) {
+      await save('task', { ...current, done: false, doneDay: task.doneDay || '' });
+    }
+  };
+  if (await celebrateTask(task.name) === 'undo') await undo();
+  else toast('Task complete', undo);
 }
 
 async function recordQuickLog(entry, onSaved) {
@@ -1783,7 +1826,7 @@ const actions = {
   'new-todo': () => openTodoModal(),
   'edit-todo': (el, id) => openTodoModal(id),
   'del-todo': async (el, id) => { await remove('task', id); closeModal(); },
-  'toggle-todo': (el, id) => { const k = get('task', id); return save('task', { ...k, done: el.checked, doneDay: el.checked ? today() : '' }); },
+  'toggle-todo': toggleTask,
   'cal-month': (el) => { const m = ui.calMonth; ui.calMonth = new Date(m.getFullYear(), m.getMonth() + +el.dataset.v, 1); },
   'cal-today': () => { const n = new Date(); ui.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); ui.selDay = today(); },
   'sel-day': (el, id) => { ui.selDay = id; const d = parseYmd(id); ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); },
@@ -1854,7 +1897,14 @@ const actions = {
   'edit-log': (el, id) => openLogEdit(id),
   'log-at': (el, id) => openLogModal(id),
   'del-log-modal': async (el, id) => { await remove('log', id); closeModal(); },
-  'toast-undo': () => { const t = $('#toast'); if (t && t._undo) { t._undo(); t._undo = null; } if (t) t.classList.remove('show'); render(); },
+  'toast-undo': async () => {
+    const t = $('#toast');
+    if (!t) return;
+    const undo = t._undo;
+    t._undo = null;
+    t.classList.remove('show');
+    await undo?.();
+  },
   'hero-log': () => { const q = document.getElementById('quicklog'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'reset-home': () => { try { localStorage.removeItem('pawlogHome'); } catch { /* ignore */ } render(); },
   'pet-menu': () => { ui.petMenu = !ui.petMenu; },
