@@ -17,9 +17,11 @@ const dayOf = (iso) => ymd(new Date(iso));
 const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString();
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
-/* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.47';
+/* ---------- version and update history ---------- */
+const APP_VERSION = '1.0.48';
 const CHANGELOG = [
+  ['1.0.48', 'One look for Pawlog', [
+    ['paw', 'Field Journal for everyone', 'Pawlog now uses one appearance and navigation layout across devices.']]],
   ['1.0.47', 'A new look for Pawlog', [
     ['paw', 'Field Journal', 'A new Home, a fresh design across Pawlog, and quick animations for logging, checking off tasks, turning calendar pages, and more.']]],
   ['1.0.46', 'A snack for the Pawlog pup', [
@@ -107,23 +109,6 @@ if (__pawWeb) {
     if (j && j.version && j.version !== APP_VERSION && sessionStorage.getItem('pawlogReload') !== j.version) { sessionStorage.setItem('pawlogReload', j.version); location.replace(location.pathname + '?v=' + j.version); }
   }).catch(() => { /* offline: keep going */ });
 }
-const ACCENTS = [['Lime', '#d4ed9d'], ['Amber', '#e8b35f'], ['Coral', '#ff7a6b'], ['Rose', '#f472b6'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3dd6c0'], ['Green', '#5fd38d'], ['Cream', '#efe9de']];
-const PALETTES = { journal: ['Field Journal', '#101a17', '#17241e', '#202f27', '#2b3d32', '#111d18'], graphite: ['Graphite', '#0f0e0d', '#161514', '#1c1b19', '#262421', '#100f0e'], black: ['Black', '#000000', '#0a0a0a', '#151515', '#202020', '#050505'], midnight: ['Midnight', '#0b0e14', '#10141c', '#171c26', '#212836', '#0b0e14'], forest: ['Forest', '#0b100d', '#101612', '#161e19', '#202a24', '#0b100d'], plum: ['Plum', '#100c14', '#150f1a', '#1d1624', '#281e31', '#100c14'] };
-const NAVS = [['float', 'Floating', 'Icons only'], ['labels', 'Labeled', 'Icons and names'], ['dock', 'Docked', 'Edge to edge']];
-const themeGet = () => { let t = {}; try { t = JSON.parse(localStorage.getItem('pawlogTheme') || '{}'); } catch { /* defaults */ } return { accent: '#d4ed9d', palette: 'journal', glass: true, nav: 'float', ...t }; };
-function applyTheme() {
-  const t = themeGet(), r = document.documentElement, [, deep, bg, card, raised, side] = PALETTES[t.palette] || PALETTES.journal;
-  const n = parseInt(t.accent.slice(1), 16), set = (k, v) => r.style.setProperty(k, v);
-  set('--deep', deep); set('--bg', bg); set('--card', card); set('--raised', raised); set('--side', side); set('--group', card);
-  set('--accent', t.accent); set('--accent-fill', t.accent); set('--accent-bg', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.14)`);
-  const paw = (x, y, a) => `<g transform='translate(${x} ${y}) rotate(${a})'><ellipse cx='0' cy='8' rx='11' ry='9'/><circle cx='-12' cy='-6' r='4.5'/><circle cx='-4' cy='-13' r='4.5'/><circle cx='5' cy='-13' r='4.5'/><circle cx='13' cy='-6' r='4.5'/></g>`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='170' height='170' viewBox='0 0 170 170'><g fill='${t.accent}' fill-opacity='.05'>${paw(36, 44, -20)}${paw(124, 122, 25)}</g></svg>`;
-  set('--decal', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-  r.dataset.glass = t.glass ? 'on' : 'off'; r.dataset.navstyle = t.nav;
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', deep);
-}
-const themeSet = (o) => { try { localStorage.setItem('pawlogTheme', JSON.stringify({ ...themeGet(), ...o })); } catch { /* storage unavailable */ } applyTheme(); };
-applyTheme();
 const FAR = '9999-12-31';
 const ageAt = (dob, day) => {
   if (!dob || day < dob) return '';
@@ -189,7 +174,6 @@ const BUILTIN = [
   { id: 'medication', name: 'Medication', icon: 'pill', detail: 'note' },
 ];
 
-const TABS = [];   // phone bottom bar (first 4 pages of the nav order); everything else lives under More
 const PAGES = [
   ['dashboard', 'home', 'Dashboard'],
   ['todo', 'list-check', 'Tasks'],
@@ -200,20 +184,7 @@ const PAGES = [
   ['health', 'plus-square', 'Health & Vet'],
   ['settings', 'settings', 'Settings'],
 ];
-const navOrder = () => {
-  const ids = PAGES.map((x) => x[0]).filter((id) => id !== 'settings');
-  let saved = []; try { saved = JSON.parse(localStorage.getItem('pawlogNav') || '[]'); } catch { /* default order */ }
-  const o = saved.filter((id) => ids.includes(id)); return [...o, ...ids.filter((id) => !o.includes(id))];
-};
-function moveNav(id, d) {
-  const o = navOrder(), i = o.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= o.length) return;
-  [o[i], o[j]] = [o[j], o[i]];
-  try { localStorage.setItem('pawlogNav', JSON.stringify(o)); } catch { /* storage unavailable */ }
-  applyTabs();
-}
-function applyTabs() { TABS.length = 0; TABS.push(...navOrder().slice(0, 4)); const b = document.getElementById('tabbar'); if (b) b.innerHTML = ''; }
-applyTabs();
-
+const TABS = PAGES.slice(0, 4).map(([id]) => id); // Other pages are available under More.
 
 const SHOT_INFO = {
   rabies: 'Protects against rabies, a deadly virus spread through bites from infected animals. It is required by law in most places. The first dose is usually given around 12 to 16 weeks old.',
@@ -1195,17 +1166,8 @@ function setView() {
   const head = (title, addAct) => `<div class="sect-head"><h3>${title}</h3>${addAct ? `<button class="btn primary sm" data-act="${addAct}">+ Add</button>` : ''}</div>`;
   const row = (label, value) => `<div class="srow"><span class="label">${label}</span><span class="value">${value}</span></div>`;
   const link = (act, id, left, right) => `<div class="srow" tabindex="0" role="button" data-act="${act}" data-id="${id}">${left}<span class="muted small">${right}</span><span class="go">${ic('chev-right')}</span></div>`;
-  const th = themeGet();
   return `<div class="settings">
     ${accountHtml()}
-    <section class="navsec-wrap">${head('Customize')}<div class="group cust">
-      <div class="crow"><span class="clab">Accent color</span><div class="swatches">${ACCENTS.map(([n, h]) => `<button type="button" class="sw${th.accent === h ? ' on' : ''}" style="--c:${h}" data-act="th-accent" data-id="${h}" aria-label="${n}" aria-pressed="${th.accent === h}"></button>`).join('')}</div></div>
-      <div class="crow"><span class="clab">App color</span><div class="pals">${Object.entries(PALETTES).map(([k, v]) => `<button type="button" class="pal${th.palette === k ? ' on' : ''}" data-act="th-pal" data-id="${k}" aria-pressed="${th.palette === k}"><i style="background:${v[3]};box-shadow:inset 0 0 0 6px ${v[1]}"></i><span>${v[0]}</span></button>`).join('')}</div></div>
-      <div class="srow"><span class="value">Liquid glass<div class="sub-line">Translucent bars and sheets</div></span><button type="button" class="tswitch${th.glass ? ' on' : ''}" role="switch" aria-checked="${th.glass}" aria-label="Liquid glass" data-act="th-glass"></button></div>
-      <div class="crow navsec"><span class="clab">Navigation bar</span><div class="navopts">${NAVS.map(([k, n, d]) => `<button type="button" class="navopt${th.nav === k ? ' on' : ''}" data-act="th-nav" data-id="${k}" aria-pressed="${th.nav === k}"><span class="npv npv-${k}"><i></i><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
-      <div class="crow navsec"><span class="clab">Nav bar order</span><div class="norder">${navOrder().map((id, k, arr) => { const [, icon, label] = PAGES.find((x) => x[0] === id); return `${k === 4 ? '<div class="nosep"><span>In More</span></div>' : ''}<div class="nrow${k < 4 ? ' inbar' : ''}"><span class="nic">${ic(icon)}</span><span class="grow">${label}</span><button type="button" class="nmv" data-act="nav-up" data-id="${id}" aria-label="Move ${label} up"${k === 0 ? ' disabled' : ''}>${ic('chev-up')}</button><button type="button" class="nmv" data-act="nav-down" data-id="${id}" aria-label="Move ${label} down"${k === arr.length - 1 ? ' disabled' : ''}>${ic('chev-down')}</button></div>`; }).join('')}</div></div>
-      <div class="srow"><span class="value">Reset appearance</span><button type="button" class="btn sm" data-act="th-reset">Reset</button></div>
-    </div></section>
     <section>${head('Pet profile')}<div class="group">
       <div class="profile-top">${avatar(p, 'photo sm')}<div class="grow"><div class="big">${esc(p.name)}</div><div class="muted">${esc(p.breed) || 'No breed set'}</div></div><button class="btn" data-act="edit-profile">Edit profile</button></div>
       ${row('Name', esc(p.name))}${row('Breed', esc(p.breed) || '—')}${row('Birthday', fmtDate(p.dob))}${row('Age', ageText(p.dob))}
@@ -1423,9 +1385,6 @@ function playActionFeedback(action, id, direction) {
       break;
     case 'note-select':
     case 'note-all': feedback('#nlist', 'agenda'); break;
-    case 'th-accent': feedback('.sw.on', 'mark'); break;
-    case 'th-pal': feedback('.pal.on i', 'mark'); break;
-    case 'th-nav': feedback('.navopt.on', 'mark'); break;
   }
 }
 
@@ -1440,8 +1399,8 @@ function setSidebar(collapsed) {
 
 /* ---------- modals ---------- */
 function openMore() {
-  const m = me(), pr = pets(), nm = m.username || 'Account';
-  const rest = navOrder().slice(TABS.length).map((id) => PAGES.find((x) => x[0] === id));
+  const m = me(), nm = m.username || 'Account';
+  const rest = PAGES.slice(TABS.length).filter(([id]) => id !== 'settings');
   const me_ava = m.avatar ? `<img class="ava" src="${esc(m.avatar)}" alt="">` : `<span class="ava ph ini" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || '?')}</span>`;
   $('#modal').innerHTML = `<div class="sheet more" role="dialog" aria-modal="true" aria-label="More">
     <div class="row between"><h2>More</h2><button type="button" class="x" aria-label="Close" data-act="close">${ic('x')}</button></div>
@@ -1817,13 +1776,6 @@ const actions = {
       return;
     }
     await remove('vetNote', id, true); const s = $('#modal .sheet.thread'); if (s) s.innerHTML = threadHtml(el.dataset.note); },
-  'th-accent': (el, id) => themeSet({ accent: id }),
-  'th-pal': (el, id) => themeSet({ palette: id }),
-  'th-nav': (el, id) => themeSet({ nav: id }),
-  'th-glass': () => themeSet({ glass: !themeGet().glass }),
-  'th-reset': () => { try { localStorage.removeItem('pawlogTheme'); localStorage.removeItem('pawlogNav'); } catch { /* ignore */ } applyTheme(); applyTabs(); },
-  'nav-up': (el, id) => moveNav(id, -1),
-  'nav-down': (el, id) => moveNav(id, 1),
   'edit-pnote': (el, id) => {
     if (!ui.noteSel) {
       // one tap opens the replies after a beat; a second tap on the same note inside that beat edits it

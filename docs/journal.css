@@ -1,6 +1,15 @@
 /* Field Journal visual system. The original stylesheet provides layout and legacy widget behavior. */
 :root {
   color-scheme: dark;
+  --deep: #101a17;
+  --bg: #17241e;
+  --card: #202f27;
+  --group: var(--card);
+  --raised: #2b3d32;
+  --side: #111d18;
+  --accent: #d4ed9d;
+  --accent-fill: var(--accent);
+  --accent-bg: rgb(212 237 157 / 14%);
   --journal-display: "New York", "Iowan Old Style", Georgia, serif;
   --journal-ink: #17221a;
   --journal-paper: #f1eedf;
@@ -343,10 +352,6 @@ body[data-page="health"] .entry .about { animation: journal-rise 230ms var(--jou
 
 .settings section > .sect-head { margin-top: 20px; }
 .settings .srow { min-height: 48px; }
-.settings .sw { border-radius: 12px 12px 12px 4px; }
-.settings .pal i { border-radius: 10px 10px 10px 4px; }
-.settings :is(.norder, .navopt) { background: var(--raised); }
-.settings .navopt.on { background: var(--accent-bg); }
 
 .overlay { background: rgb(5 12 8 / 70%); }
 .sheet, .sheet.whatsnew, .sheet.thread, .sheet.more:not(.addsheet) {
