@@ -18,8 +18,10 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- version and update history ---------- */
-const APP_VERSION = '1.0.50';
+const APP_VERSION = '1.0.51';
 const CHANGELOG = [
+  ['1.0.51', 'Tighter Tasks layout', [
+    ['check', 'Square checkboxes', 'Check off a task for a quick burst of paws and confetti right at the checkbox.']]],
   ['1.0.50', 'A little cheer for finishing tasks', [
     ['check', 'Task completion', 'Check off a task for a quick burst of paw prints and confetti. Undo is available during the celebration.']]],
   ['1.0.49', 'A bigger moment for Quick Log', [
@@ -507,6 +509,10 @@ function eventRow(e) {
 const PRIO = { high: 'High', med: 'Medium', low: 'Low' };
 const PRIO_ORDER = { high: 0, med: 1, low: 2 };
 
+function taskCheckbox(task) {
+  return `<span class="task-check"><input type="checkbox" class="tick" data-act="toggle-todo" data-id="${task.id}" aria-label="Mark ${esc(task.name)} done"${task.done ? ' checked' : ''}></span>`;
+}
+
 function todoView() {
   const t = today(), shared = cloud.members.length > 1;
   const by = (k) => { const m = shared && k.by && cloud.members.find((x) => x.user_id === k.by); return m ? `<span class="by">Added by ${esc(m.username || 'Member')}</span>` : ''; };
@@ -516,7 +522,7 @@ function todoView() {
   const row = (k) => {
     const late = !k.done && k.due < t;
     const when = k.due === t ? (k.time ? fmtTime(k.time) : 'Today') : (late ? 'Overdue · ' : '') + fmtDate(k.due) + (k.time ? ' · ' + fmtTime(k.time) : '');
-    return `<div class="todo p-${k.prio}${k.done ? ' done' : ''}"><input type="checkbox" class="tick" data-act="toggle-todo" data-id="${k.id}" aria-label="Done" ${k.done ? 'checked' : ''}>
+    return `<div class="todo p-${k.prio}${k.done ? ' done' : ''}">${taskCheckbox(k)}
       <button type="button" class="todo-name" data-act="edit-todo" data-id="${k.id}"><span>${esc(k.name)}</span>${by(k)}</button>
       <span class="when${late ? ' late' : ''}">${when}</span><span class="prio ${k.prio}">${PRIO[k.prio]}</span>${k.done ? `<button class="x" aria-label="Delete" data-act="del-todo-row" data-id="${k.id}">${ic('x')}</button>` : ''}</div>`;
   };
@@ -535,7 +541,7 @@ function todoView() {
     return G.length ? G.map(([h, l]) => `${h === 'Done' && G.length > 1 ? '<div class="donesep" role="separator"><span>Completed</span></div>' : ''}<div class="card"><div class="row between"><h3 class="sub" style="margin:0">${h}</h3>${h === 'Done' ? '<button class="btn ghost sm" data-act="clear-done">Clear completed</button>' : ''}</div>${l.map(row).join('')}</div>`).join('') : `<div class="card">${blank('clipboard', 'Nothing to do', 'Add a to-do and pick when it needs to be done.')}</div>`;
   };
   ui.tlist = listHtml;
-  return `<div class="row between"><span class="muted">${open.length ? open.length + ' to do' : 'All done'}</span><button class="btn primary sm" data-act="new-todo">+ New task</button></div>
+  return `<div class="row between task-toolbar"><span class="muted">${open.length ? open.length + ' to do' : 'All done'}</span><button class="btn primary sm" data-act="new-todo">+ New task</button></div>
   ${items.length ? searchBox('tq', 'Search tasks', ui.tq) : ''}
   <div id="tlist">${listHtml(ui.tq)}</div>`;
 }
@@ -926,7 +932,7 @@ function dashView() {
   const total = openTodos.length, doneAll = openTodos.filter((k) => k.done).length;
   const ring = total ? doneAll / total : 1, C = 2 * Math.PI * 44;
   const next = [
-    ...openTodos.filter((k) => !k.done).sort((a, b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]).map((k) => `<label class="care-item"><input type="checkbox" data-act="toggle-todo" data-id="${k.id}"><span class="care-name">${esc(k.name)}</span><span class="prio ${k.prio}">${PRIO[k.prio]}</span></label>`),
+    ...openTodos.filter((k) => !k.done).sort((a, b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]).map((k) => `<label class="care-item">${taskCheckbox(k)}<span class="care-name">${esc(k.name)}</span><span class="prio ${k.prio}">${PRIO[k.prio]}</span></label>`),
   ].slice(0, 3);
   const todayCard = `<div class="card today">
     <div class="ringwrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="rt"/><circle cx="50" cy="50" r="44" class="rf" stroke-dasharray="${(C * ring).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div class="rtxt"><b>${total ? doneAll + '/' + total : '✓'}</b><span>done</span></div></div>
@@ -1382,10 +1388,6 @@ function playActionFeedback(action, id, direction) {
     case 'sel-day': feedback('.dayag', 'agenda'); feedback('.cal .day.sel .dnum', 'mark'); break;
     case 'cal-sort':
     case 'cat-filter': feedback('.dayag', 'agenda'); break;
-    case 'toggle-todo':
-      feedback(`.todo .tick[data-id="${CSS.escape(id)}"]`, 'mark');
-      feedback('.ringwrap .rtxt', 'mark');
-      break;
     case 'note-select':
     case 'note-all': feedback('#nlist', 'agenda'); break;
   }
@@ -1583,24 +1585,16 @@ function playCelebration(dialog, duration) {
   });
 }
 
-function celebrateTask(name) {
-  const dialog = document.createElement('dialog');
-  if (calm() || !dialog.showModal) return;
-  dialog.className = 'quick-celebration task-celebration';
-  dialog.setAttribute('aria-label', 'Task complete: ' + name);
-  const confetti = Array.from({ length: 20 }, (_, i) =>
-    `<i style="--angle:${18 * i}deg;--reach:${i % 2 ? '44vmin' : '32vmin'}"></i>`).join('');
-  const paws = Array.from({ length: 4 }, () => ic('paw')).join('');
-  dialog.innerHTML = `<div class="quick-stage" aria-hidden="true">
-    <div class="quick-rings"><i></i></div>
-    <div class="quick-sparks">${confetti}</div>
-    <div class="task-paws">${paws}</div>
-    <div class="quick-seal">${ic('check')}</div>
-    <div class="quick-caption"><strong>Task complete</strong><span>${esc(name)}</span></div>
-  </div>
-  <button type="button" class="btn task-undo">Undo</button>`;
-  dialog.querySelector('.task-undo').addEventListener('click', () => dialog.close('undo'));
-  return playCelebration(dialog, 1300);
+async function celebrateTask(box) {
+  if (calm() || !box.isConnected || !box.checked) return;
+  const host = box.closest('.task-check');
+  const burst = document.createElement('span');
+  burst.className = 'task-burst';
+  burst.setAttribute('aria-hidden', 'true');
+  burst.innerHTML = `<i></i><i></i><i></i>${ic('paw')}${ic('paw')}`;
+  host.appendChild(burst);
+  await new Promise((resolve) => setTimeout(resolve, 440));
+  burst.remove();
 }
 
 async function toggleTask(el, id) {
@@ -1617,8 +1611,8 @@ async function toggleTask(el, id) {
       await save('task', { ...current, done: false, doneDay: task.doneDay || '' });
     }
   };
-  if (await celebrateTask(task.name) === 'undo') await undo();
-  else toast('Task complete', undo);
+  toast('Task complete', undo);
+  await celebrateTask(el);
 }
 
 async function recordQuickLog(entry, onSaved) {

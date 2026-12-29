@@ -276,15 +276,32 @@ input:not(.tick), textarea, select { caret-color: var(--accent); }
 .type .ta { font-size: 11px; }
 .type .ldot.on { box-shadow: 0 0 7px var(--accent); }
 
-#tlist { display: grid; gap: 12px; }
-#tlist > .card { margin: 0; }
-#tlist .todo { border-bottom-color: var(--journal-line); }
+#view:not(.searching) > .task-toolbar { min-height: 44px; margin-bottom: 7px; padding-block: 0; }
+#view .task-toolbar + .sbox { margin-bottom: 10px; }
+#tlist { display: grid; gap: 9px; }
+#tlist > .card { margin: 0; padding: 12px 14px; }
+#tlist > .card > .row:first-child { margin-bottom: 5px; }
+#tlist .todo { gap: 8px; min-height: 44px; padding: 6px 0 6px 8px; border-bottom-color: var(--journal-line); }
 #tlist .todo:last-child { border-bottom: 0; }
-#tlist .todo-name { overflow-wrap: anywhere; }
+#tlist .todo-name { white-space: normal; overflow-wrap: anywhere; }
 #tlist .todo .when { color: var(--text2); }
 #tlist .todo .when.late { color: #ffa899; }
 #tlist .todo.done .todo-name { opacity: .76; }
-#tlist .tick { border-radius: 8px; }
+#tlist .todo .when { max-width: 30%; white-space: normal; text-align: right; }
+#tlist .prio { flex-shrink: 0; }
+.task-check { position: relative; display: block; flex: 0 0 24px; width: 24px; height: 24px; }
+.task-check :is(.tick, input[type="checkbox"]) {
+  display: block;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+}
 #tlist .tick:checked, .care-item input:checked {
   background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317221a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 17px no-repeat;
 }
@@ -736,95 +753,31 @@ body[data-page="settings"] #view.enter .sbar i { transform-origin: left; animati
 }
 @keyframes quick-meter { from { scale: 0 1; } to { scale: 1; } }
 
-/* Task completion and immediate Undo */
-.task-celebration .quick-stage {
-  background: radial-gradient(ellipse at 50% 42%, var(--raised), var(--deep) 69%);
-}
-.task-celebration .quick-seal {
-  width: clamp(90px, 30vmin, 155px);
-  margin-top: -15dvh;
-  border-radius: 50%;
-  animation: task-seal var(--celebration-time) var(--journal-ease) both;
-}
-.task-celebration .quick-seal > .ic { width: 66%; height: 66%; stroke-width: 2.8; }
-.task-celebration .quick-seal path {
-  stroke-dasharray: 23;
-  animation: task-check 230ms 70ms var(--journal-ease) both;
-}
-.task-celebration .quick-caption {
-  gap: 3px;
-  margin-top: clamp(6px, 3vmin, 18px);
-  animation: quick-caption var(--celebration-time) var(--journal-ease) both;
-}
-.task-celebration .quick-caption strong { font-size: clamp(24px, 7vmin, 46px); }
-.task-celebration .quick-caption span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  color: var(--text2);
-  overflow-wrap: anywhere;
-}
-.task-celebration .quick-rings, .task-celebration .quick-sparks, .task-paws { top: 42%; }
-.task-celebration .quick-rings i { border-radius: 50%; animation: quick-ring 680ms 95ms var(--journal-ease) both; }
-.task-celebration .quick-sparks i { height: 5px; animation: task-confetti 820ms 140ms var(--journal-ease) both; }
-.task-celebration .quick-sparks i:nth-child(3n) { color: #ffc581; animation-delay: 190ms; }
-.task-celebration .quick-sparks i:nth-child(4n) { color: #ff9baf; }
-.task-celebration .quick-sparks i:nth-child(5n) { color: var(--journal-paper); }
-.task-paws {
+/* A brief burst at the square checkbox. */
+.task-burst {
   position: absolute;
-  left: 50%;
-  width: 0;
-  height: 0;
+  inset: 0;
   display: grid;
   place-items: center;
+  pointer-events: none;
+  z-index: 1;
 }
-.task-paws .ic {
-  position: absolute;
-  width: clamp(20px, 7vmin, 38px);
-  height: auto;
-  color: var(--journal-paper);
-  fill: var(--accent);
-  stroke: var(--deep);
-  stroke-width: .8;
-  animation: task-paw 840ms var(--wait) var(--journal-ease) both;
+.task-check:has(.task-burst) input:checked { animation: task-box-pop 270ms var(--journal-ease) both; }
+.task-burst :is(i, svg) { position: absolute; animation: task-box-particle 440ms var(--journal-ease) both; }
+.task-burst i { width: 5px; height: 4px; border-radius: 1px; background: var(--accent); }
+.task-burst i:nth-child(1) { --x: -17px; --y: -15px; --turn: -38deg; }
+.task-burst i:nth-child(2) { --x: 5px; --y: -24px; --turn: 26deg; background: #ffc581; }
+.task-burst i:nth-child(3) { --x: 20px; --y: 17px; --turn: 38deg; background: #ff9baf; }
+.task-burst .ic { width: 15px; height: 15px; fill: var(--accent); stroke: var(--deep); }
+.task-burst .ic:nth-of-type(1) { --x: 24px; --y: -12px; --turn: 27deg; }
+.task-burst .ic:nth-of-type(2) { --x: -18px; --y: 19px; --turn: -23deg; }
+@keyframes task-box-pop {
+  0%, 100% { transform: none; }
+  32% { transform: rotate(-8deg) scale(1.19); }
+  67% { transform: rotate(3deg) scale(.94); }
 }
-.task-paws .ic:nth-child(1) { --x: -32vmin; --y: -4vmin; --turn: -24deg; --wait: 120ms; }
-.task-paws .ic:nth-child(2) { --x: -24vmin; --y: -24vmin; --turn: 18deg; --wait: 185ms; }
-.task-paws .ic:nth-child(3) { --x: 25vmin; --y: 8vmin; --turn: 28deg; --wait: 170ms; }
-.task-paws .ic:nth-child(4) { --x: 32vmin; --y: -16vmin; --turn: -16deg; --wait: 245ms; }
-.task-celebration .task-undo {
-  position: absolute;
-  z-index: 2;
-  bottom: calc(env(safe-area-inset-bottom) + clamp(14px, 5vh, 42px));
-  left: 50%;
-  translate: -50% 0;
-  min-width: 126px;
-  min-height: 46px;
-  border: 1px solid var(--journal-line);
-  background: var(--journal-paper);
-  color: var(--journal-ink);
-  box-shadow: 0 6px 26px #0005;
-  font-size: 15px;
-}
-.task-celebration .task-undo:hover { background: var(--accent); }
-@keyframes task-seal {
-  0% { opacity: 0; transform: scale(.45) rotate(-18deg); }
-  19% { opacity: 1; transform: scale(1.12) rotate(4deg); }
-  30% { transform: scale(.96) rotate(-2deg); }
-  39%, 88% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: scale(.93); }
-}
-@keyframes task-check { from { stroke-dashoffset: 23; } to { stroke-dashoffset: 0; } }
-@keyframes task-confetti {
-  0% { opacity: 0; transform: rotate(var(--angle)) translateX(6vmin) scale(.35); }
-  22% { opacity: 1; }
-  75% { opacity: .8; }
-  100% { opacity: 0; transform: translateY(13vmin) rotate(var(--angle)) translateX(var(--reach)) rotate(130deg) scale(.65); }
-}
-@keyframes task-paw {
-  0% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1.55); }
-  18% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(.88); }
-  37%, 73% { opacity: .9; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1); }
-  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1); }
+@keyframes task-box-particle {
+  0% { opacity: 0; transform: scale(.45); }
+  35%, 58% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 5px)) rotate(var(--turn)) scale(.65); }
 }
