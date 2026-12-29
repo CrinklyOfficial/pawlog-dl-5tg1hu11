@@ -18,8 +18,10 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- version and update history ---------- */
-const APP_VERSION = '1.0.48';
+const APP_VERSION = '1.0.49';
 const CHANGELOG = [
+  ['1.0.49', 'A bigger moment for Quick Log', [
+    ['notebook', 'Full-screen Quick Log', 'Every saved Quick Log entry gets a short full-screen animation featuring its own tracker icon.']]],
   ['1.0.48', 'One look for Pawlog', [
     ['paw', 'Field Journal for everyone', 'Pawlog now uses one appearance and navigation layout across devices.']]],
   ['1.0.47', 'A new look for Pawlog', [
@@ -1378,7 +1380,6 @@ function playActionFeedback(action, id, direction) {
     case 'sel-day': feedback('.dayag', 'agenda'); feedback('.cal .day.sel .dnum', 'mark'); break;
     case 'cal-sort':
     case 'cat-filter': feedback('.dayag', 'agenda'); break;
-    case 'quick': feedback(`[data-act="quick"][data-id="${CSS.escape(id)}"] .glyph`, 'stamp'); break;
     case 'toggle-todo':
       feedback(`.todo .tick[data-id="${CSS.escape(id)}"]`, 'mark');
       feedback('.ringwrap .rtxt', 'mark');
@@ -1529,7 +1530,7 @@ function openLogModal(typeId) {
     field('Time', `<input type="time" name="time" required value="${nowTime()}">`) +
     (info.detail === 'level' ? field(`How much did ${esc(profile().name)} drink?`, `<select name="level"><option>a little</option><option selected>medium</option><option>a lot</option></select>`) : '') +
     field(info.detail === 'note' ? 'What was it? (optional)' : 'Notes (optional)', `<input name="note">`),
-    async (f) => save('log', { type: typeId, ts: stamp(today(), f.get('time')), level: f.get('level') || '', note: f.get('note').trim() }),
+    async (f) => recordQuickLog({ type: typeId, ts: stamp(today(), f.get('time')), level: f.get('level') || '', note: f.get('note').trim() }, () => closeModal(true)),
     'Log it');
 }
 
@@ -1545,11 +1546,56 @@ function openLogEdit(id) {
     'Save', `<button type="button" class="btn danger" data-act="del-log-modal" data-id="${id}">Delete</button>`);
 }
 
-async function quick(id) {
-  const info = typeInfo(id);
-  if (info.detail) return openLogModal(id);
-  const rec = await save('log', { type: id, ts: new Date().toISOString(), level: '', note: '' });
-  toast('Logged ' + (info.name || id), () => remove('log', rec.id, true), () => openLogEdit(rec.id));
+function celebrateQuickLog(info) {
+  const dialog = document.createElement('dialog');
+  if (calm() || !dialog.showModal) return;
+  const duration = 2500;
+  dialog.className = 'quick-celebration';
+  dialog.style.setProperty('--quick-time', duration + 'ms');
+  dialog.setAttribute('aria-label', 'Logged ' + info.name);
+  const sparks = Array.from({ length: 24 }, (_, i) =>
+    `<i style="--angle:${15 * i}deg;--reach:${i % 2 ? '42vmin' : '32vmin'}"></i>`).join('');
+  dialog.innerHTML = `<div class="quick-stage" aria-hidden="true">
+    <div class="quick-halo"></div>
+    <div class="quick-rings"><i></i><i></i><i></i></div>
+    <div class="quick-sparks">${sparks}</div>
+    <div class="quick-seal">
+      ${ic(info.icon)}
+      <span>${ic('check')}</span>
+    </div>
+    <div class="quick-caption"><span>Logged</span><strong>${esc(info.name)}</strong></div>
+    <div class="quick-timer"></div>
+  </div>`;
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => dialog.close(), duration);
+    dialog.addEventListener('close', () => {
+      clearTimeout(timer);
+      dialog.remove();
+      resolve();
+    }, { once: true });
+  });
+}
+
+async function recordQuickLog(entry, onSaved) {
+  if (ui.quickSaving) return;
+  ui.quickSaving = true;
+  try {
+    const rec = await save('log', entry);
+    onSaved?.();
+    const info = typeInfo(entry.type);
+    await celebrateQuickLog(info);
+    toast('Logged ' + info.name, () => remove('log', rec.id, true), () => openLogEdit(rec.id));
+  } finally {
+    ui.quickSaving = false;
+  }
+}
+
+function quick(id) {
+  if (ui.quickSaving) return;
+  if (typeInfo(id).detail) return openLogModal(id);
+  return recordQuickLog({ type: id, ts: new Date().toISOString(), level: '', note: '' });
 }
 
 function openTrackerModal() {
