@@ -18,8 +18,10 @@ const stamp = (day, time) => new Date(`${day}T${time || '12:00'}`).toISOString()
 const field = (label, input) => `<label class="f"><span>${label}</span>${input}</label>`;
 
 /* ---------- customize: accent, app colour, glass, nav bar style (stored on this device) ---------- */
-const APP_VERSION = '1.0.44';
+const APP_VERSION = '1.0.45';
 const CHANGELOG = [
+  ['1.0.45', 'A new note takes shape', [
+    ['note', 'New note animation', 'Tap + New note in Notes to watch a page assemble, get inked and earn its paw stamp.']]],
   ['1.0.44', 'Seen marks that update live', [
     ['check', 'Seen receipts fixed', 'Replies now show Seen with the time as soon as the other person looks at them, even while you have the thread open.'],
     ['message', 'Live replies', 'New replies appear in an open thread right away, without closing it.']]],
@@ -579,7 +581,7 @@ function notesView() {
   const sel = ui.noteSel;
   const bar = sel
     ? `<span class="muted">${sel.size} selected</span><span class="row"><button class="btn ghost sm" data-act="note-all">${sel.size === list.length ? 'Select none' : 'Select all'}</button><button class="btn danger sm" data-act="note-del"${sel.size ? '' : ' disabled'}>${ui.noteConfirm ? 'Tap again to delete' : 'Delete' + (sel.size ? ' (' + sel.size + ')' : '')}</button><button class="btn sm" data-act="note-select">Done</button></span>`
-    : `<span class="muted">${list.length} note${list.length === 1 ? '' : 's'}</span><span class="row">${list.length ? '<button class="btn sm" data-act="note-select">Select</button>' : ''}<button class="btn primary sm" data-act="new-pnote">+ New note</button></span>`;
+    : `<span class="muted">${list.length} note${list.length === 1 ? '' : 's'}</span><span class="row">${list.length ? '<button class="btn sm" data-act="note-select">Select</button>' : ''}<button class="btn primary sm" data-act="animate-pnote">+ New note</button></span>`;
   // notes only: title, text and replies
   const listHtml = (q) => {
     const words = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -672,6 +674,55 @@ async function sendReply(f) {
   await save('vetNote', { kind: 'reply', parent: id, text, by: (cloud.user && cloud.user.id) || '', date: today(), at: new Date().toISOString() });
   const s = $('#modal .sheet.thread'); if (s) { s.innerHTML = threadHtml(id); const m = s.querySelector('.msgs'); m.scrollTop = m.scrollHeight; setupComposer(); s.querySelector('.cinput').focus(); markRead(id); }
   render();
+}
+
+function animateNewNote() {
+  if (ui.noteTap) {
+    clearTimeout(ui.noteTap.t);
+    ui.noteTap = null;
+  }
+
+  // The animation prepares the editor. Saving the form still creates the note.
+  const openEditor = () => {
+    openNoteEdit();
+    const title = $('#mform h2');
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  };
+  const dialog = document.createElement('dialog');
+  if (calm() || !dialog.showModal) return openEditor();
+  if ($('.note-creation')) return;
+
+  dialog.className = 'note-creation';
+  dialog.setAttribute('aria-label', 'Preparing a new note');
+  const sparks = Array.from({ length: 12 }, (_, i) =>
+    `<i style="--angle:${i * 30}deg; --distance:${i % 2 ? 104 : 82}px"></i>`).join('');
+  dialog.innerHTML = `<div class="note-creation-art" aria-hidden="true">
+    <div class="note-creation-glow"></div>
+    <div class="note-creation-stack">
+      <div class="note-creation-page">
+        <div class="note-creation-lines"><i></i><i></i><i></i></div>
+      </div>
+      <span class="note-creation-pencil">${ic('pencil')}</span>
+      <span class="note-creation-stamp">${ic('paw')}</span>
+    </div>
+    <div class="note-creation-ripple"></div>
+    <div class="note-creation-sparks">${sparks}</div>
+  </div>
+  <p>Preparing your note…</p>
+  <div class="note-creation-progress" aria-hidden="true"></div>`;
+
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  const timer = setTimeout(() => {
+    dialog.close('ready');
+  }, 3000);
+  dialog.addEventListener('close', () => {
+    clearTimeout(timer);
+    dialog.remove();
+    if (dialog.returnValue === 'ready') openEditor();
+    else $('[data-act="animate-pnote"]')?.focus({ preventScroll: true });
+  }, { once: true });
 }
 
 function openNoteEdit(id) {
@@ -1660,6 +1711,7 @@ const actions = {
   'new-note': openNoteModal,
   'del-note': async (el, id) => { const rs = all('vetNote').filter((x) => x.kind === 'reply' && x.parent === id); await remove('vetNote', id); await Promise.all(rs.map((x) => remove('vetNote', x.id, true))); closeModal(); },
   'new-pnote': () => openNoteEdit(),
+  'animate-pnote': animateNewNote,
   'open-thread': (el, id) => openThread(id),
   'hq-go': (el) => { const it = ui.hitems && ui.hitems[+el.dataset.k]; ui.hq = ''; if (it) goHit(it); },
   'hq-clear': () => { ui.hq = ''; },

@@ -1990,3 +1990,201 @@ body { background: transparent; }
 .stor .note { padding: 0; }
 .stor .sbar.sm { margin: 8px 0 0; }
 .stor .note { padding: 0; background: none; box-shadow: none; }
+
+/* ---------- New note animation ---------- */
+.note-creation {
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
+  padding: 4px 14px 22px;
+  overflow: hidden;
+  border: 1px solid var(--sep);
+  border-radius: 26px;
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 24px 80px #0009;
+  animation: note-creation-dialog 3s both;
+}
+.note-creation::backdrop {
+  background: rgb(0 0 0 / 62%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+html[data-glass="off"] .note-creation::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.note-creation > p { font-size: 15px; font-weight: 600; }
+.note-creation-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(145px, 43dvh, 216px);
+  color: var(--accent);
+}
+.note-creation-glow {
+  position: absolute;
+  inset: -20px -14px 0;
+  background: radial-gradient(ellipse at center, var(--accent-bg), transparent 69%);
+  animation: note-creation-glow 3s both;
+}
+.note-creation-stack {
+  position: relative;
+  width: 102px;
+  height: 124px;
+  animation: note-creation-stack 3s both;
+}
+.note-creation-stack::before,
+.note-creation-page {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sep);
+  border-radius: 13px;
+}
+.note-creation-stack::before {
+  content: "";
+  background: var(--raised);
+  animation: note-creation-backing 650ms var(--ease) both;
+}
+.note-creation-page {
+  overflow: hidden;
+  background: linear-gradient(140deg, var(--accent-bg), transparent 72%), var(--raised);
+  box-shadow: 0 8px 22px #0006;
+  animation: note-creation-page 650ms var(--ease) both;
+}
+.note-creation-page::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(45deg, var(--accent-bg) 50%, var(--card) 50%);
+  border-bottom-left-radius: 5px;
+}
+.note-creation-lines {
+  position: absolute;
+  top: 30px;
+  left: 15px;
+  display: grid;
+  gap: 12px;
+}
+.note-creation-lines i {
+  width: 44px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  transform-origin: left;
+  animation: note-creation-ink 240ms linear both;
+}
+.note-creation-lines i:nth-child(1) { animation-delay: 760ms; }
+.note-creation-lines i:nth-child(2) { width: 61px; opacity: .75; animation-delay: 1110ms; }
+.note-creation-lines i:nth-child(3) { width: 48px; opacity: .6; animation-delay: 1460ms; }
+.note-creation-pencil, .note-creation-stamp {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.note-creation-pencil {
+  top: 8px;
+  left: 11px;
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: note-creation-pencil 3s linear both;
+}
+.note-creation-pencil .ic { width: 25px; height: 25px; }
+.note-creation-stamp {
+  right: -9px;
+  bottom: -5px;
+  width: 43px;
+  height: 43px;
+  border: 3px solid var(--raised);
+  border-radius: 50%;
+  color: var(--deep);
+  background: var(--accent);
+  box-shadow: 0 0 22px var(--accent-bg);
+  animation: note-creation-stamp 720ms 1740ms both;
+}
+.note-creation-stamp .ic { width: 23px; height: 23px; }
+.note-creation-ripple, .note-creation-sparks { position: absolute; }
+.note-creation-ripple {
+  width: 106px;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  animation: note-creation-ripple 740ms 1950ms ease-out both;
+}
+.note-creation-sparks i {
+  position: absolute;
+  width: 10px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: note-creation-spark 680ms 1950ms ease-out both;
+}
+.note-creation-sparks i:nth-child(even) { width: 4px; height: 4px; }
+.note-creation-progress {
+  width: 76px;
+  height: 3px;
+  margin: 12px auto 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--fill2);
+}
+.note-creation-progress::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: note-creation-ink 3s linear both;
+}
+@keyframes note-creation-dialog {
+  0% { opacity: 0; transform: scale(.96); }
+  12%, 90% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(12px) scale(.98); }
+}
+@keyframes note-creation-glow {
+  0%, 100% { opacity: 0; transform: scale(.75); }
+  22%, 57% { opacity: .8; transform: scale(.95); }
+  69% { opacity: 1; transform: scale(1.3); }
+  88% { opacity: .65; transform: scale(1.1); }
+}
+@keyframes note-creation-stack {
+  0%, 63% { transform: none; }
+  68% { transform: scale(1.08) rotate(3deg); }
+  75% { transform: scale(.97) rotate(-2deg); }
+  84%, 100% { transform: none; }
+}
+@keyframes note-creation-backing {
+  0% { opacity: 0; transform: translate(-48px, 21px) rotate(-32deg) scale(.7); }
+  100% { opacity: 1; transform: translate(-9px, 4px) rotate(-12deg); }
+}
+@keyframes note-creation-page {
+  0% { opacity: 0; transform: translate(52px, -26px) rotate(28deg) scale(.7); }
+  74% { transform: translate(-3px, 1px) rotate(-4deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes note-creation-ink { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes note-creation-pencil {
+  0%, 17% { opacity: 0; transform: translate(55px, -39px) rotate(-18deg); }
+  25.33% { opacity: 1; transform: translate(0, 2px); }
+  33.33% { transform: translate(44px, 2px); }
+  37% { transform: translate(0, 17px); }
+  45% { transform: translate(61px, 17px); }
+  48.67% { transform: translate(0, 32px); }
+  56.67% { opacity: 1; transform: translate(48px, 32px); }
+  64%, 100% { opacity: 0; transform: translate(75px, -25px) rotate(25deg); }
+}
+@keyframes note-creation-stamp {
+  0% { opacity: 0; transform: translate(14px, -19px) scale(2) rotate(-35deg); }
+  30% { opacity: 1; transform: scale(.83) rotate(12deg); }
+  55% { transform: scale(1.16) rotate(-7deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+@keyframes note-creation-ripple {
+  0% { opacity: .75; transform: scale(.62); }
+  100% { opacity: 0; transform: scale(2.15); }
+}
+@keyframes note-creation-spark {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateX(34px) scale(.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--distance)) scale(.65); }
+}
